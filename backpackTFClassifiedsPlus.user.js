@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.5 
+// @version      2.5.1
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -42,7 +42,7 @@
 h2 {
     user-select: none;
 }
-    
+
 `;
 
   // src/styles/backpackPage.js
@@ -1059,7 +1059,7 @@ body.bcp-settings-open {
 .stats-breadcrumb.dropdown>a,
 .stats-breadcrumb.dropdown>a:hover {
     text-decoration: none !important;
-    color: #333; 
+    color: #333;
 }
 
 @media (min-width: 960px) {
@@ -1720,8 +1720,58 @@ body.bcp-settings-open {
 }
 
 body.bcp-hide-quick-list .bcp-quick-list,
-body.bcp-hide-add-button .bcp-add-button {
+body.bcp-hide-add-button .bcp-add-button,
+body.bcp-hide-instance-counter .bcp-instance-counter {
     display: none !important;
+}
+
+/* premium-search estimate, sits under the effect and the item name */
+.bcp-instance-counter {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    margin-top: 6px;
+    padding: 3px 9px;
+    border: 1px solid #d0d0d0;
+    border-radius: 4px;
+    background: #f5f5f5;
+    color: #555;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+    cursor: help;
+}
+
+.bcp-instance-counter.is-loading {
+    width: 118px;
+    height: 26px;
+    padding: 0;
+    border-color: transparent;
+    background: linear-gradient(
+        90deg,
+        #ececec 25%,
+        #f7f7f7 37%,
+        #ececec 63%
+    );
+    background-size: 400% 100%;
+    animation: bcp-instance-skeleton 1.4s ease infinite;
+    cursor: default;
+}
+
+@keyframes bcp-instance-skeleton {
+    0% {
+        background-position: 100% 50%;
+    }
+    100% {
+        background-position: 0 50%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bcp-instance-counter.is-loading {
+        animation: none;
+    }
 }
 `;
 
@@ -2077,7 +2127,12 @@ body.bcp-hide-add-button .bcp-add-button {
         return [$headers[$headers.length - 1], $statsBody.querySelectorAll(".row")[1]];
       }
     }
-  ], amountHeaderIndex = 2, collapseModulesKey = "stats_modules_collapsed", statsFeatureToggles = [
+  ], amountHeaderIndex = 2, collapseModulesKey = "stats_modules_collapsed", instanceCounterHiddenKey = "stats_instance_counter_hidden", statsFeatureToggles = [
+    {
+      label: "Instance estimate",
+      key: instanceCounterHiddenKey,
+      className: "bcp-hide-instance-counter"
+    },
     {
       label: "Sell your item",
       key: "stats_quick_list_hidden",
@@ -3965,6 +4020,204 @@ body.bcp-hide-add-button .bcp-add-button {
     }
   };
 
+  // src/features/ItemInstancesCounter/index.js
+  var premiumPerPage = 15, estimateCacheTtl = 3600 * 1e3, estimateCachePrefix = "stats_instance_estimate_", estimateTitle = "Based on premium search results. The actual count may be higher.", ItemInstancesCounter = class {
+    constructor({ itemData = null, statsModules = null } = {}) {
+      this.itemData = itemData, this.statsModules = statsModules, this.running = !1, window.addEventListener(settingsChangedEvent, (event) => {
+        if (event.detail?.key === instanceCounterHiddenKey) {
+          if (event.detail.value) {
+            this._removeCounter();
+            return;
+          }
+          this.init();
+        }
+      });
+    }
+    _isHidden() {
+      return !!gmStorage_default.get(instanceCounterHiddenKey, !1);
+    }
+    async init() {
+      if (!(this.running || !this.itemData?.name)) {
+        if (this._isHidden()) {
+          this._removeCounter();
+          return;
+        }
+        this.running = !0;
+        try {
+          let tail = this._getSearchTail();
+          if (!tail) return;
+          let cachedAmount = this._readCache(tail);
+          if (cachedAmount) {
+            this._renderCounter(cachedAmount), this.statsModules?.setMinimumInstanceCount(
+              cachedAmount,
+              estimateTitle
+            );
+            return;
+          }
+          this._renderSkeleton();
+          let doc = await this._fetchPremiumPage(tail);
+          if (!doc || this._isHidden()) {
+            this._removeCounter();
+            return;
+          }
+          let lastPage = this._getLastPage(doc), amount = await this._getAmount(tail, doc, lastPage);
+          if (!Number.isFinite(amount) || amount < 1 || this._isHidden()) {
+            this._removeCounter();
+            return;
+          }
+          this._renderCounter(amount), this._writeCache(tail, amount), this.statsModules?.setMinimumInstanceCount(
+            amount,
+            estimateTitle
+          );
+        } catch (error) {
+          this._removeCounter(), console.warn("Could not estimate item instances:", error);
+        } finally {
+          this.running = !1;
+        }
+      }
+    }
+    /**
+     * A single page holds the full 15 results, so the last page is fetched
+     * to count its results instead of assuming it is full.
+     */
+    async _getAmount(tail, firstDoc, lastPage) {
+      if (lastPage <= 1) return this._countDisplayed(firstDoc);
+      let lastDoc = await this._fetchPremiumPage(tail, lastPage), lastPageAmount = lastDoc ? this._countDisplayed(lastDoc) : 0;
+      return (lastPage - 1) * premiumPerPage + lastPageAmount;
+    }
+    /**
+     * The estimate is cached per search query, so effect pages keep their own
+     * value. Entries older than an hour are ignored.
+     */
+    _cacheKey(tail) {
+      let hash = 5381;
+      for (let index = 0; index < tail.length; index += 1)
+        hash = (hash << 5) + hash + tail.charCodeAt(index) | 0;
+      return `${estimateCachePrefix}${(hash >>> 0).toString(36)}`;
+    }
+    _readCache(tail) {
+      let cached = gmStorage_default.get(this._cacheKey(tail), null);
+      return !cached || typeof cached != "object" || !Number.isFinite(cached.amount) || cached.amount < 1 || Date.now() - (cached.timestamp ?? 0) > estimateCacheTtl ? null : cached.amount;
+    }
+    _writeCache(tail, amount) {
+      gmStorage_default.set(this._cacheKey(tail), {
+        amount,
+        timestamp: Date.now()
+      });
+    }
+    /**
+     * The "Expand" button of the stats page leads to the classifieds search,
+     * its query string works for the premium search too.
+     */
+    _getSearchTail() {
+      let $expand = [
+        ...document.querySelectorAll('a[href*="/classifieds?"]')
+      ].find(($link) => $link.getAttribute("href").includes("item="));
+      if ($expand)
+        try {
+          let url = new URL(
+            $expand.getAttribute("href"),
+            window.location.origin
+          );
+          return url.searchParams.delete("page"), url.searchParams.delete("p"), url.searchParams.toString();
+        } catch {
+        }
+      let params = new URLSearchParams({
+        item: this.itemData.base_name || this.itemData.name,
+        quality: this.itemData.quality || "",
+        tradable: "1",
+        craftable: "1",
+        australium: "-1",
+        killstreak_tier: "0"
+      });
+      return this.itemData.effect_id && params.set("particle", this.itemData.effect_id), params.toString();
+    }
+    async _fetchPremiumPage(tail, page = 0) {
+      let params = new URLSearchParams(tail);
+      page > 1 && params.set("page", page);
+      let response = await fetch(`/premium/search?${params}`, {
+        credentials: "same-origin"
+      });
+      return !response.ok || new URL(response.url).pathname.includes("/login") ? null : new DOMParser().parseFromString(
+        await response.text(),
+        "text/html"
+      );
+    }
+    _getLastPage(doc) {
+      let href = doc.querySelector(".fa-angle-double-right")?.closest("a")?.getAttribute("href");
+      if (href)
+        try {
+          let url = new URL(href, window.location.origin), page = Number(
+            url.searchParams.get("page") ?? url.searchParams.get("p")
+          );
+          if (page > 1) return page;
+        } catch {
+        }
+      let pages2 = [...doc.querySelectorAll('a[href*="page="]')].map(($link) => {
+        try {
+          let url = new URL(
+            $link.getAttribute("href"),
+            window.location.origin
+          );
+          return Number(url.searchParams.get("page")) || 0;
+        } catch {
+          return 0;
+        }
+      }).filter((page) => page > 0);
+      return pages2.length ? Math.max(...pages2) : 1;
+    }
+    _countDisplayed(doc) {
+      let listingCount = doc.querySelectorAll("li.listing").length;
+      if (listingCount) return listingCount;
+      let genericListingCount = doc.querySelectorAll(".listing").length;
+      if (genericListingCount) return genericListingCount;
+      let mediaCount = doc.querySelectorAll(".media-list > li").length;
+      if (mediaCount) return mediaCount;
+      let tableRows = [...doc.querySelectorAll("table tbody tr")].filter(
+        (row) => row.querySelector(
+          "a[href*='/item/'], a[href*='/u/'], .item, .user-link"
+        )
+      ).length;
+      if (tableRows) return tableRows;
+      let listingIds = new Set(
+        [...doc.querySelectorAll("[data-listing_id], [data-listing-id]")].map(
+          ($element) => $element.getAttribute("data-listing_id") || $element.getAttribute("data-listing-id")
+        ).filter(Boolean)
+      );
+      if (listingIds.size) return listingIds.size;
+      let match = (doc.body?.textContent ?? "").match(
+        /(?:of|total)\s+([\d,]+)|([\d,]+)\s+(?:results?|listings?|matches?)/i
+      ), amount = match?.[1] ?? match?.[2];
+      return amount && Number(amount.replace(/,/g, "")) || 0;
+    }
+    /**
+     * The counter lives under the effect and the item name, inside the title.
+     */
+    _getTitle() {
+      return document.querySelector(".stats-header-title");
+    }
+    _getCounter() {
+      return document.querySelector(".bcp-instance-counter");
+    }
+    _mountCounter() {
+      let $title = this._getTitle();
+      if (!$title) return null;
+      let $counter = this._getCounter();
+      return $counter || ($counter = document.createElement("div"), $counter.className = "bcp-instance-counter", $counter.setAttribute("role", "status"), $counter.setAttribute("aria-live", "polite")), $title.append($counter), $counter;
+    }
+    _renderSkeleton() {
+      let $counter = this._mountCounter();
+      $counter && ($counter.classList.add("is-loading"), $counter.textContent = "", $counter.title = "Loading premium search estimate\u2026", $counter.setAttribute("aria-busy", "true"));
+    }
+    _removeCounter() {
+      this._getCounter()?.remove(), this.statsModules?.clearMinimumInstanceCount();
+    }
+    _renderCounter(minimum) {
+      let $counter = this._mountCounter();
+      $counter && ($counter.classList.remove("is-loading"), $counter.removeAttribute("aria-busy"), $counter.textContent = `~ ${minimum.toLocaleString()} ${minimum === 1 ? "instance" : "instances"}`, $counter.title = estimateTitle);
+    }
+  };
+
   // src/features/StnListings/requestText.js
   var requestWithGm = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
@@ -4877,7 +5130,7 @@ body.bcp-hide-add-button .bcp-add-button {
   // src/features/StatsModulesController/index.js
   var notHideableModules = ["classifieds", "Suggestions"], StatsModulesController = class {
     constructor({ statsLinks = null } = {}) {
-      this.$statsBody = document.querySelectorAll(".stats-body")[1], this.$statsBody && (this.statsLinks = statsLinks, this.modules = statModules.map((config) => this._resolveModule(config)), this._renderModuleContainers(), this._renderSettings(), this._applyDefaults(), this._applyFeatureToggles(), this._listenForSettings());
+      this.$statsBody = document.querySelectorAll(".stats-body")[1], this.$statsBody && (this.statsLinks = statsLinks, this.instanceHeaderOriginal = null, this.modules = statModules.map((config) => this._resolveModule(config)), this._renderModuleContainers(), this._renderSettings(), this._applyDefaults(), this._applyFeatureToggles(), this._listenForSettings());
     }
     /**
      * The BPC+ settings modal writes the same storage keys; apply them live.
@@ -4932,6 +5185,29 @@ body.bcp-hide-add-button .bcp-add-button {
     }
     _getAmountLabel(amount) {
       return amount === 0 ? "Item may not exist" : amount === "only one" ? "Only one instance exists" : `${amount} instances exist`;
+    }
+    /**
+     * The premium search counter can only provide a lower bound. Use it when
+     * the graph header has a smaller (or missing) instance count.
+     */
+    setMinimumInstanceCount(count, title = "") {
+      if (!this.$amountHeader || !Number.isFinite(count) || count < 1)
+        return;
+      let current = this._getInstanceAmount();
+      current !== null && current >= count || (this.instanceHeaderOriginal == null && (this.instanceHeaderOriginal = this.$amountHeader.innerText), this.$amountHeader.innerText = `At least ${count.toLocaleString()} ${count === 1 ? "instance exists" : "instances exist"}`, title && (this.$amountHeader.title = title), this.$amountHeader.style.color = "");
+    }
+    /**
+     * Restores the header rendered by the site when the estimate is disabled.
+     */
+    clearMinimumInstanceCount() {
+      !this.$amountHeader || this.instanceHeaderOriginal == null || (this.$amountHeader.innerText = this.instanceHeaderOriginal, this.$amountHeader.removeAttribute("title"), this.$amountHeader.style.color = "", this.instanceHeaderOriginal = null);
+    }
+    _getInstanceAmount() {
+      let text = this.$amountHeader?.innerText ?? "";
+      if (/only one/i.test(text)) return 1;
+      if (/may not exist/i.test(text)) return 0;
+      let match = text.match(/[\d,]+/);
+      return match ? Number(match[0].replace(/,/g, "")) : null;
     }
     _toggleModule(module) {
       this._isModuleHideable(module) && this._getModuleElementsToToggle(module).filter(Boolean).forEach(($element) => {
@@ -5012,7 +5288,7 @@ body.bcp-hide-add-button .bcp-add-button {
         return this.statsLinks.toggleSite(item.payload.siteName);
       if (item.kind === "feature") {
         let hidden = gmStorage_default.toggle(item.payload.key, !1);
-        return document.body.classList.toggle(item.payload.className, hidden), hidden;
+        return document.body.classList.toggle(item.payload.className, hidden), emitSettingsChange(item.payload.key, hidden), hidden;
       }
       return this._toggleModuleVisibility(item.payload);
     }
@@ -5152,7 +5428,12 @@ body.bcp-hide-add-button .bcp-add-button {
     init() {
       injectStatsPageStyles();
       let statsLinks = new StatsLinks();
-      new StatsQuickLinks(), new QuickList(statsLinks.itemData), new StatsModulesController({ statsLinks }), initClassifiedsSection(statsLinks.itemData).catch(
+      new StatsQuickLinks(), new QuickList(statsLinks.itemData);
+      let statsModules = new StatsModulesController({ statsLinks });
+      new ItemInstancesCounter({
+        itemData: statsLinks.itemData,
+        statsModules
+      }).init(), initClassifiedsSection(statsLinks.itemData).catch(
         (error) => console.error("Failed to init the classifieds section:", error)
       );
     }
