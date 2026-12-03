@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.6
+// @version      2.7
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -15,6 +15,7 @@
 // @grant        GM_xmlhttpRequest
 // @grant        unsafeWindow
 // @connect      stntrading.eu
+// @connect      backpack.tf
 // ==/UserScript==
 
 (() => {
@@ -95,6 +96,425 @@ footer {
     color: black;
     display: flex;
     flex-flow: row-reverse;
+}
+`;
+
+  // src/styles/effectsPicker.js
+  var effectsPicker_default = `
+.bcp-effects-default-hidden {
+    display: none !important;
+}
+
+.bcp-effects-controls {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    width: 100%;
+    margin: 8px 0 18px;
+}
+
+.bcp-effects-picker {
+    position: relative;
+    flex: 1 1 auto;
+    min-width: 0;
+    width: auto;
+    margin: 0;
+}
+
+.bcp-quality-picker {
+    flex: 0 0 auto;
+    width: 210px;
+    max-width: 100%;
+}
+
+.bcp-quality-picker .input-group-sm .input-group-addon,
+.bcp-quality-picker .input-group-sm .form-control {
+    height: 40px !important;
+    box-sizing: border-box;
+}
+
+.bcp-quality-picker .input-group-addon {
+    border-color: #c8c8c8;
+    background: #f4f4f4;
+    color: #777;
+    font-size: 11px;
+    line-height: 1;
+}
+
+.bcp-quality-dot {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 4px;
+    border-radius: 50%;
+    background: #777;
+    vertical-align: 1px;
+}
+
+.bcp-quality-picker .form-control {
+    border-color: #c8c8c8;
+    background: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+.bcp-quality-picker .form-control:focus {
+    border-color: #66afe9;
+    box-shadow: 0 0 3px rgba(102, 175, 233, 0.45);
+}
+
+.bcp-effects-trigger {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 40px;
+    padding: 5px 10px;
+    border: 1px solid #c8c8c8;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
+    text-align: left;
+    box-shadow: none;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.bcp-effects-trigger:hover,
+.bcp-effects-trigger:focus {
+    border-color: #9fb2bf;
+    background: #fff;
+    color: #333;
+    box-shadow: 0 0 3px rgba(102, 175, 233, 0.35);
+    text-decoration: none;
+}
+
+.bcp-effects-trigger.active {
+    border-color: #66afe9;
+    box-shadow: 0 0 3px rgba(102, 175, 233, 0.45);
+}
+
+.bcp-effects-trigger-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border: 2px solid transparent;
+    border-radius: 3px;
+    background-color: #2d2437;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: contain;
+    color: #fff;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.bcp-effects-trigger-icon.is-strange {
+    border-color: #cf6a32;
+}
+
+.bcp-effects-trigger-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.bcp-effects-trigger-title {
+    overflow: hidden;
+    color: #333;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bcp-effects-trigger-meta {
+    overflow: hidden;
+    color: #888;
+    font-size: 10px;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bcp-effects-trigger .caret {
+    flex: 0 0 auto;
+    margin-left: 4px;
+}
+
+.bcp-effects-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    z-index: 2000;
+    width: 100%;
+    max-width: 100%;
+    max-height: min(52vh, 520px);
+    padding: 0;
+    overflow-y: auto;
+    border: 1px solid #b8b8b8;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.3);
+}
+
+.bcp-effects-menu[hidden],
+.bcp-effects-empty[hidden] {
+    display: none !important;
+}
+
+.bcp-effects-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 10px 8px;
+    border-bottom: 1px solid #e6e6e6;
+    border-radius: 5px 5px 0 0;
+    background: #fff;
+    box-shadow: 0 1px 0 #e6e6e6;
+}
+
+.bcp-effects-grid-wrapper {
+    padding: 8px 10px 10px;
+}
+
+.bcp-effects-search {
+    flex: 1 1 220px;
+    min-width: 180px;
+}
+
+.bcp-effects-search .input-group-addon,
+.bcp-effects-search .form-control {
+    height: 30px;
+    box-sizing: border-box;
+}
+
+.bcp-effects-search .input-group-addon {
+    border-color: #c8c8c8;
+    background: #f4f4f4;
+    color: #777;
+    line-height: 1;
+}
+
+.bcp-effects-search .form-control {
+    border-color: #c8c8c8;
+    background: #fff;
+    color: #333;
+    font-size: 11px;
+    box-shadow: none;
+}
+
+.bcp-effects-search .form-control:focus {
+    border-color: #66afe9;
+    box-shadow: 0 0 3px rgba(102, 175, 233, 0.45);
+}
+
+.bcp-effects-sort {
+    flex: 0 0 auto;
+}
+
+.bcp-effects-sort .btn {
+    padding: 3px 8px;
+    font-size: 10px;
+}
+
+.bcp-effects-sort .btn.active {
+    border-color: #374c5b;
+    background: #374c5b;
+    color: #fff;
+    box-shadow: none;
+}
+
+.bcp-effects-groups {
+    display: block;
+}
+
+.bcp-effects-group + .bcp-effects-group {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid #e6e6e6;
+}
+
+.bcp-effects-group-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 5px;
+    color: #555;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1.2;
+    text-transform: uppercase;
+}
+
+.bcp-effects-group-title.is-strange {
+    color: #cf6a32;
+}
+
+.bcp-effects-group-count {
+    color: #999;
+    font-size: 9px;
+    font-weight: 600;
+}
+
+.bcp-effects-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+}
+
+.bcp-effect-option {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    min-height: 40px;
+    padding: 4px 6px;
+    border: 1px solid #e3e3e3;
+    border-radius: 4px;
+    background: #fafafa;
+    color: #333;
+    text-decoration: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.bcp-effect-option:hover,
+.bcp-effect-option:focus {
+    border-color: #b9cbd6;
+    background: #eef4f8;
+    color: #333;
+    text-decoration: none;
+}
+
+.bcp-effect-option:focus-visible {
+    outline: 2px solid #66afe9;
+    outline-offset: 1px;
+}
+
+.bcp-effect-option.is-current {
+    border-color: #374c5b;
+    background: #eef4f8;
+    box-shadow: inset 3px 0 0 #374c5b;
+}
+
+.bcp-effect-image {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+    border: 2px solid transparent;
+    border-radius: 3px;
+    background-color: #2d2437;
+    background-position: center, center;
+    background-repeat: no-repeat, no-repeat;
+    background-size: contain, 150% 150%;
+    box-sizing: border-box;
+}
+
+.bcp-effect-option.is-strange .bcp-effect-image {
+    border-color: #cf6a32;
+}
+
+.bcp-effect-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: 1px;
+}
+
+.bcp-effect-name {
+    display: -webkit-box;
+    overflow: hidden;
+    color: #333;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.bcp-effect-meta {
+    overflow: hidden;
+    color: #888;
+    font-size: 9px;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bcp-effect-strange {
+    color: #cf6a32;
+    font-weight: 700;
+}
+
+.bcp-effect-price {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: #54748b;
+    font-size: 10px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.bcp-effects-empty {
+    padding: 24px 12px;
+    color: #888;
+    font-size: 12px;
+    text-align: center;
+}
+
+.stats-header-controls .bcp-effects-controls {
+    margin: 0 0 16px;
+}
+
+@media (max-width: 1100px) {
+    .bcp-effects-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+    .bcp-effects-controls {
+        flex-wrap: wrap;
+    }
+
+    .bcp-effects-picker {
+        flex: 1 1 100%;
+        position: static;
+    }
+
+    .bcp-effects-menu {
+        position: relative;
+        top: auto;
+        width: 100%;
+        min-width: 0;
+        max-width: none;
+        max-height: 50vh;
+        margin-top: 4px;
+    }
+
+    .bcp-effects-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .bcp-quality-picker {
+        flex: 1 1 100%;
+        width: 100%;
+    }
 }
 `;
 
@@ -1800,6 +2220,9 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   function injectSettingsStyles() {
     injectStyle(settings_default, "bcp-settings-styles");
   }
+  function injectEffectsPickerStyles() {
+    injectStyle(effectsPicker_default, "bcp-effects-picker-styles");
+  }
 
   // src/utils/gmStorage.js
   var memoryStorage = /* @__PURE__ */ new Map(), hasGMStorage = () => typeof GM_getValue == "function" && typeof GM_setValue == "function", GMStorage = {
@@ -2065,6 +2488,38 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     ) : !1;
   }
 
+  // src/features/EffectsPicker/const.js
+  var effectsPickerKey = "bcp_effects_picker";
+  var effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSeparateKey = "bcp_effects_picker_separate";
+  var qualityOrder = [
+    "Unique",
+    "Strange",
+    "Unusual",
+    "Strange Unusual",
+    "Haunted",
+    "Vintage",
+    "Genuine",
+    "Collector's"
+  ], effectImageUrl = (effectId, app = "440") => `/images/${app}/particles/${effectId}_94x94.png`, qualityClasses = {
+    Unique: "q-440-text-6",
+    Strange: "q-440-text-11",
+    Unusual: "q-440-text-5",
+    "Strange Unusual": "q-440-text-11",
+    Haunted: "q-440-text-13",
+    Vintage: "q-440-text-3",
+    Genuine: "q-440-text-1",
+    "Collector's": "q-440-text-14"
+  }, qualityColors = {
+    Unique: "#ffd700",
+    Strange: "#cf6a32",
+    Unusual: "#8650ac",
+    "Strange Unusual": "#cf6a32",
+    Haunted: "#38f3ab",
+    Vintage: "#476291",
+    Genuine: "#4d7455",
+    "Collector's": "#aa0000"
+  }, qualityColor = (quality) => qualityColors[quality] ?? "#777", qualityClass = (quality) => qualityClasses[quality] ?? "";
+
   // src/features/PageControl/const.js
   var sidebarSettings = [
     {
@@ -2224,6 +2679,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         this._createKeybindingsSection(),
         this._createListingsSection(),
         this._createStatsSection(),
+        this._createUnusualSection(),
         this._createSiteLinksSection(),
         this._createNote()
       ), $body;
@@ -2343,6 +2799,27 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           })
         );
       }), $rows.parentElement;
+    }
+    _createUnusualSection() {
+      let { $rows } = this._createSection(
+        "Effect picker",
+        "Replaces the effect button row with a searchable dropdown."
+      );
+      return $rows.append(
+        this._createToggleRow({
+          label: "New effects picker",
+          checked: read(effectsPickerKey, !0),
+          onChange: (checked) => write(effectsPickerKey, checked)
+        }),
+        this._createToggleRow({
+          label: "Separate Strange unusuals",
+          checked: read(
+            effectsPickerSeparateKey,
+            !0
+          ),
+          onChange: (checked) => write(effectsPickerSeparateKey, checked)
+        })
+      ), $rows.parentElement;
     }
     _createSiteLinksSection() {
       let { $rows } = this._createSection(
@@ -3768,6 +4245,378 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
+  // src/utils/closeOnOutsideClick.js
+  function closeOnOutsideClick($container, {
+    toggleSelector = null,
+    hiddenClass = "hidden",
+    onClose = () => $container.classList.add(hiddenClass)
+  } = {}) {
+    let handleClick = (event) => {
+      let $target = event.target;
+      typeof $target?.closest == "function" && (toggleSelector && $target.closest(toggleSelector) || $container.contains($target) || onClose());
+    };
+    return window.addEventListener("click", handleClick), () => window.removeEventListener("click", handleClick);
+  }
+
+  // src/features/EffectsPicker/index.js
+  var hiddenDefaultClass = "bcp-effects-default-hidden", createElement3 = (tag, className = "", text = "") => {
+    let $element = document.createElement(tag);
+    return className && ($element.className = className), text && ($element.textContent = text), $element;
+  }, isEnabled = () => !!gmStorage_default.get(effectsPickerKey, !0), pathParts = (href) => new URL(href, window.location.origin).pathname.split("/").filter(Boolean), effectIdFromHref = (href) => {
+    let parts = pathParts(href);
+    return parts.length >= 6 && /^\d+$/.test(parts[5]) ? parts[5] : "";
+  }, qualityRank = (quality) => {
+    let index = qualityOrder.indexOf(quality);
+    return index === -1 ? qualityOrder.length : index;
+  }, requestWithGm = (url) => new Promise((resolve, reject) => {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url,
+      timeout: 8e3,
+      onload: (response) => {
+        if (response.status < 200 || response.status >= 300) {
+          reject(new Error(`HTTP ${response.status}`));
+          return;
+        }
+        resolve(response.responseText ?? "");
+      },
+      onerror: () => reject(new Error("Request failed")),
+      ontimeout: () => reject(new Error("Request timed out"))
+    });
+  }), requestPageText = async (url) => {
+    let pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
+    try {
+      let response2 = await pageWindow.fetch(url, {
+        credentials: "same-origin"
+      });
+      if (response2.ok) return response2.text();
+    } catch {
+    }
+    if (typeof GM_xmlhttpRequest == "function")
+      try {
+        return await requestWithGm(url);
+      } catch {
+      }
+    let response = await fetch(url, { credentials: "include" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  }, EffectsPicker = class {
+    constructor() {
+      this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.context = null, this.options = [], this.qualityOptions = [], this.search = "", this.sort = "alphabet", this.currentQuality = "", this.currentEffectId = effectIdFromHref(window.location.href), this.itemName = "", this.itemIcon = "", this._handleKeydown = (event) => this._onKeydown(event), this._handleSettings = (event) => {
+        let key = event.detail?.key;
+        if (key === effectsPickerSeparateKey) {
+          this.$picker && this._renderGrid();
+          return;
+        }
+        key === effectsPickerKey && this._apply();
+      };
+    }
+    init() {
+      injectEffectsPickerStyles(), window.addEventListener(settingsChangedEvent, this._handleSettings), this._apply();
+    }
+    _apply() {
+      isEnabled() ? this._mount() : this._unmount();
+    }
+    _mount() {
+      if (this.$picker) return;
+      let context = this._detectContext();
+      context && (this.context = context, this.options = this._buildOptions(context), this.options.length && (this.search = "", this.sort = this._getSavedSort(), this.$picker = this._renderPicker(), this.$controls = createElement3("div", "bcp-effects-controls"), this.$controls.append(
+        this.$picker,
+        this._renderQualityPicker()
+      ), context.$insert.before(this.$controls), this._renderQualityOptions(), context.$hidden.forEach(
+        ($element) => $element?.classList.add(hiddenDefaultClass)
+      ), this._unsubscribeOutside = closeOnOutsideClick(this.$picker, {
+        onClose: () => this._setOpen(!1)
+      }), document.addEventListener("keydown", this._handleKeydown), this._loadStatsPrices()));
+    }
+    _unmount() {
+      this._unsubscribeOutside?.(), this._unsubscribeOutside = null, document.removeEventListener("keydown", this._handleKeydown), this.context?.$hidden.forEach(
+        ($element) => $element?.classList.remove(hiddenDefaultClass)
+      ), this.$controls?.remove(), this.$controls = null, this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.$qualitySelect = null, this.context = null, this.options = [];
+    }
+    _detectContext() {
+      let $list = document.querySelector(".stats-quality-list");
+      return !$list || !this._isEffectList($list) ? null : {
+        $list,
+        $insert: $list,
+        $hidden: [$list]
+      };
+    }
+    /**
+     * The class is shared with item quality buttons; only numeric effect links
+     * belong to the effect picker.
+     */
+    _isEffectList($list) {
+      return [...$list.querySelectorAll("a[href]")].some(
+        ($link) => !!effectIdFromHref($link.getAttribute("href"))
+      );
+    }
+    _buildOptions(context) {
+      return this._buildStatsOptions(context.$list);
+    }
+    _buildStatsOptions($list) {
+      let $item = document.querySelector(".stats-header-item > .item");
+      return this.itemName = $item?.dataset.name ?? "", this.itemIcon = this._getItemIcon($item), this.currentQuality = this._getCurrentQuality(), this.qualityOptions = this._extractQualityLinks(
+        document,
+        this.itemName,
+        this.currentQuality
+      ), [...$list.querySelectorAll("a[href]")].map(($link) => {
+        let href = $link.getAttribute("href"), effectId = effectIdFromHref(href);
+        if (!effectId) return null;
+        let parts = pathParts(href), quality = decodeURIComponent(parts[1] ?? "");
+        return {
+          name: $link.textContent.trim(),
+          effectId,
+          quality,
+          strange: /strange/i.test(quality),
+          price: 0,
+          priceText: "",
+          existText: "",
+          itemIcon: this.itemIcon,
+          particle: effectImageUrl(effectId),
+          href
+        };
+      }).filter(Boolean);
+    }
+    _isCurrentOption(option) {
+      return option.effectId === this.currentEffectId && option.quality === this.currentQuality;
+    }
+    _loadStatsPrices() {
+      if (!this.itemName) return;
+      let url = new URL(
+        `/unusual/${encodeURIComponent(this.itemName)}`,
+        window.location.origin
+      );
+      requestPageText(url.href).then((html) => {
+        if (!this.$picker) return;
+        let doc = new DOMParser().parseFromString(
+          html,
+          "text/html"
+        ), priceMap = /* @__PURE__ */ new Map();
+        doc.querySelectorAll(
+          ".unusual-pricelist > li.item"
+        ).forEach(($item) => {
+          priceMap.set($item.dataset.effect_id, {
+            price: Number($item.dataset.price) || 0,
+            priceText: $item.querySelector(".tag.bottom-right span")?.textContent.trim() ?? $item.dataset.p_bptf ?? "",
+            existText: $item.querySelector(".tag.top-left")?.textContent.trim() ?? ""
+          });
+        }), this.options.forEach((option) => {
+          let price = priceMap.get(option.effectId);
+          price && (option.price = price.price, option.priceText = price.priceText, option.existText = price.existText);
+        }), this._renderGrid();
+      }).catch(() => {
+      });
+    }
+    _extractQualityLinks(root, itemName, currentQuality) {
+      let links = /* @__PURE__ */ new Map();
+      return currentQuality && links.set(
+        currentQuality,
+        `/stats/${encodeURIComponent(currentQuality)}/${encodeURIComponent(itemName)}/Tradable/Craftable`
+      ), root.querySelectorAll("a[href]").forEach(($link) => {
+        let parts = new URL(
+          $link.getAttribute("href"),
+          window.location.origin
+        ).pathname.split("/").filter(Boolean);
+        if (parts[0] !== "stats" || parts.length < 3 || decodeURIComponent(parts[2]) !== itemName) return;
+        let quality = decodeURIComponent(parts[1]);
+        quality && links.set(
+          quality,
+          `/stats/${encodeURIComponent(quality)}/${encodeURIComponent(itemName)}/Tradable/Craftable`
+        );
+      }), [...links].map(([quality, href]) => ({ quality, href })).sort(
+        (a, b) => qualityRank(a.quality) - qualityRank(b.quality) || a.quality.localeCompare(b.quality)
+      );
+    }
+    _renderPicker() {
+      let $picker = createElement3("div", "bcp-effects-picker");
+      this.$trigger = createElement3(
+        "button",
+        "btn btn-default bcp-effects-trigger"
+      ), this.$trigger.type = "button", this.$trigger.setAttribute("aria-haspopup", "true"), this.$trigger.setAttribute("aria-expanded", "false"), this.$triggerIcon = createElement3(
+        "span",
+        "bcp-effects-trigger-icon"
+      );
+      let currentOption = this.options.find(
+        (option) => this._isCurrentOption(option)
+      );
+      currentOption ? (this.$triggerIcon.style.backgroundImage = `url("${currentOption.particle}")`, this.$triggerIcon.classList.toggle(
+        "is-strange",
+        !!currentOption.strange
+      )) : this.$triggerIcon.append(createElement3("i", "fa fa-magic"));
+      let $triggerText = createElement3("span", "bcp-effects-trigger-text");
+      return this.$triggerTitle = createElement3(
+        "span",
+        "bcp-effects-trigger-title",
+        currentOption?.name ?? "Browse effects"
+      ), this.$triggerMeta = createElement3(
+        "span",
+        "bcp-effects-trigger-meta"
+      ), $triggerText.append(this.$triggerTitle, this.$triggerMeta), this.$trigger.append(
+        this.$triggerIcon,
+        $triggerText,
+        createElement3("span", "caret")
+      ), this.$trigger.addEventListener("click", () => this._setOpen(this.$menu?.hidden)), this.$menu = createElement3("div", "bcp-effects-menu"), this.$menu.hidden = !0, this.$menu.setAttribute("role", "dialog"), this.$menu.setAttribute("aria-label", "Effect picker"), this.$menu.append(
+        this._renderToolbar(),
+        this._renderGridContainer()
+      ), $picker.append(this.$trigger, this.$menu), this._updateTriggerMeta(), this._renderGrid(), $picker;
+    }
+    _renderToolbar() {
+      let $toolbar = createElement3("div", "bcp-effects-toolbar"), $search = createElement3(
+        "div",
+        "input-group input-group-sm bcp-effects-search"
+      ), $searchAddon = createElement3(
+        "span",
+        "input-group-addon"
+      );
+      $searchAddon.append(createElement3("i", "fa fa-search"));
+      let $searchInput = document.createElement("input");
+      $searchInput.type = "search", $searchInput.className = "form-control", $searchInput.placeholder = "Search effects...", $searchInput.setAttribute("aria-label", "Search effects"), $searchInput.addEventListener("input", () => {
+        this.search = $searchInput.value.trim().toLowerCase(), this._renderGrid();
+      }), $search.append($searchAddon, $searchInput), this.$search = $searchInput;
+      let $sort = createElement3(
+        "div",
+        "btn-group btn-group-sm bcp-effects-sort"
+      );
+      return $sort.setAttribute("role", "group"), $sort.setAttribute("aria-label", "Sort effects"), this.$sortButtons = /* @__PURE__ */ new Map(), [
+        { id: "alphabet", label: "A\u2013Z", title: "Sort by effect name" },
+        {
+          id: "value",
+          label: "Avg value",
+          title: "Sort by average value"
+        }
+      ].forEach(({ id, label, title }) => {
+        let $button = createElement3(
+          "button",
+          "btn btn-default",
+          label
+        );
+        $button.type = "button", $button.title = title, $button.dataset.sort = id, $button.addEventListener("click", () => {
+          this.sort = id, gmStorage_default.set(effectsPickerSortKey, id), this._renderSortButtons(), this._renderGrid();
+        }), this.$sortButtons.set(id, $button), $sort.append($button);
+      }), $toolbar.append($search, $sort), $toolbar;
+    }
+    _renderQualityPicker() {
+      let $wrapper = createElement3("div", "bcp-quality-picker"), $group = createElement3("div", "input-group input-group-sm"), $addon = createElement3("span", "input-group-addon");
+      return this.$qualityDot = createElement3("span", "bcp-quality-dot"), $addon.append(this.$qualityDot, document.createTextNode(" Quality")), this.$qualitySelect = document.createElement("select"), this.$qualitySelect.className = "form-control", this.$qualitySelect.title = "Switch item quality", this.$qualitySelect.setAttribute("aria-label", "Item quality"), this.$qualitySelect.addEventListener("change", () => {
+        let option = this.qualityOptions.find(
+          (entry) => entry.quality === this.$qualitySelect.value
+        );
+        option && (window.location.href = option.href);
+      }), $group.append($addon, this.$qualitySelect), $wrapper.append($group), $wrapper;
+    }
+    _renderGridContainer() {
+      let $wrapper = createElement3("div", "bcp-effects-grid-wrapper");
+      return this.$grid = createElement3("div", "bcp-effects-groups"), this.$grid.setAttribute("role", "list"), this.$empty = createElement3(
+        "div",
+        "bcp-effects-empty",
+        "No effects match your search."
+      ), this.$empty.hidden = !0, $wrapper.append(this.$grid, this.$empty), $wrapper;
+    }
+    _renderGrid() {
+      if (!this.$grid) return;
+      let visible = this.options.filter(
+        (option) => !this.search || option.name.toLowerCase().includes(this.search)
+      ).sort((a, b) => this._compareOptions(a, b));
+      this.$grid.replaceChildren(...this._renderGroups(visible)), this.$empty.hidden = visible.length > 0, this._updateTriggerMeta(visible.length);
+    }
+    _renderGroups(visible) {
+      if (!!!gmStorage_default.get(
+        effectsPickerSeparateKey,
+        !0
+      )) return [this._renderGridSection(visible)];
+      let normal = visible.filter((option) => !option.strange), strange = visible.filter((option) => option.strange), groups = [];
+      return normal.length && groups.push(this._renderGroup(normal)), strange.length && groups.push(this._renderGroup(strange, "Strange")), groups;
+    }
+    _renderGroup(options, title = "") {
+      let $group = createElement3("div", "bcp-effects-group");
+      if (title) {
+        let $title = createElement3(
+          "div",
+          "bcp-effects-group-title is-strange"
+        );
+        $title.append(
+          document.createTextNode(title),
+          createElement3(
+            "span",
+            "bcp-effects-group-count",
+            String(options.length)
+          )
+        ), $group.append($title);
+      }
+      return $group.append(this._renderGridSection(options)), $group;
+    }
+    _renderGridSection(options) {
+      let $grid = createElement3("div", "bcp-effects-grid");
+      return $grid.setAttribute("role", "list"), $grid.append(...options.map((option) => this._renderOption(option))), $grid;
+    }
+    _compareOptions(a, b) {
+      return this.sort === "value" && b.price !== a.price ? b.price - a.price : a.name.localeCompare(b.name, void 0, {
+        sensitivity: "base"
+      });
+    }
+    _getSavedSort() {
+      return gmStorage_default.get(effectsPickerSortKey, "alphabet") === "value" ? "value" : "alphabet";
+    }
+    _renderOption(option) {
+      let $link = createElement3("a", "bcp-effect-option");
+      $link.href = option.href, $link.title = option.priceText ? `${option.name} \xB7 ${option.priceText}` : option.name, $link.setAttribute("role", "listitem"), this._isCurrentOption(option) && $link.classList.add("is-current");
+      let strange = !!option.strange;
+      $link.classList.toggle("is-strange", strange);
+      let $image = createElement3("span", "bcp-effect-image");
+      $image.style.backgroundImage = option.itemIcon ? `url("${option.itemIcon}"), url("${option.particle}")` : `url("${option.particle}")`, $image.style.backgroundSize = option.itemIcon ? "contain, 150% 150%" : "contain";
+      let $body = createElement3("span", "bcp-effect-body"), $name = createElement3("span", "bcp-effect-name");
+      return strange && /^strange\s/i.test(option.name) ? $name.append(
+        createElement3("span", "bcp-effect-strange", "Strange"),
+        document.createTextNode(option.name.slice(7))
+      ) : $name.textContent = option.name, $body.append($name), option.existText && $body.append(
+        createElement3("span", "bcp-effect-meta", option.existText)
+      ), $link.append($image, $body), option.priceText && $link.append(
+        createElement3("span", "bcp-effect-price", option.priceText)
+      ), $link;
+    }
+    _renderQualityOptions() {
+      if (!this.$qualitySelect) return;
+      this.$qualitySelect.replaceChildren(
+        ...this.qualityOptions.map(({ quality }) => {
+          let $option = document.createElement("option"), color = qualityColor(quality), className = qualityClass(quality);
+          return $option.value = quality, $option.textContent = quality, $option.style.color = color, className && ($option.className = className), $option;
+        })
+      ), this.$qualitySelect.value = this.currentQuality;
+      let currentClass = qualityClass(this.currentQuality);
+      this.$qualitySelect.className = ["form-control", currentClass].filter(Boolean).join(" "), this.$qualitySelect.style.color = qualityColor(this.currentQuality), this.$qualityDot && (this.$qualityDot.style.backgroundColor = window.getComputedStyle(this.$qualitySelect).color);
+    }
+    _renderSortButtons() {
+      this.$sortButtons?.forEach(($button, id) => {
+        let active = id === this.sort;
+        $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
+      });
+    }
+    _updateTriggerMeta(visibleCount = this.options.length) {
+      if (this.$triggerMeta) {
+        if (this.search) {
+          this.$triggerMeta.textContent = `${visibleCount}/${this.options.length} effects`;
+          return;
+        }
+        this.$triggerMeta.textContent = `${this.options.length} effects`;
+      }
+    }
+    _setOpen(open) {
+      this.$menu && (this.$menu.hidden = !open, this.$trigger.classList.toggle("active", open), this.$trigger.setAttribute("aria-expanded", String(open)), open && (this._renderSortButtons(), this.$search?.focus()));
+    }
+    _onKeydown(event) {
+      event.key !== "Escape" || this.$menu?.hidden || (event.preventDefault(), this._setOpen(!1), this.$trigger?.focus());
+    }
+    _getItemIcon($item) {
+      let $icon = $item?.matches?.(".item-icon") ? $item : $item?.querySelector?.(".item-icon");
+      return $icon ? ($icon.style.backgroundImage || window.getComputedStyle($icon).backgroundImage).match(/url\(["']?([^"')]+)["']?\)/)?.[1] ?? "" : "";
+    }
+    _getCurrentQuality() {
+      let parts = window.location.pathname.split("/").filter(Boolean);
+      return parts[0] === "stats" ? decodeURIComponent(parts[1]) : "";
+    }
+  };
+
   // src/features/InventoryCache/QuickList.js
   var panelId = "bcp-quick-list", bodyId = "bcp-quick-list-body", titleId = "bcp-quick-list-title", hintId = "bcp-quick-list-hint", expandedStorageKey = "stats_quick_list_expanded", tradeLinkStorageKey = "tradelink", listingEndpoint2 = "/classifieds/listing", amountPattern2 = "[0-9]*[.,]?[0-9]*", parseAmount2 = (value) => {
     let normalized = `${value ?? ""}`.trim().replace(",", ".");
@@ -3789,7 +4638,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     if (minutes < 60) return `${minutes}m ago`;
     let hours = Math.round(minutes / 60);
     return hours < 24 ? `${hours}h ago` : `${Math.round(hours / 24)}d ago`;
-  }, createElement3 = (tag, className = "", text = "") => {
+  }, createElement4 = (tag, className = "", text = "") => {
     let $element = document.createElement(tag);
     return className && ($element.className = className), text && ($element.textContent = text), $element;
   }, QuickList = class {
@@ -3801,21 +4650,21 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     _render() {
       let $headerRow = document.querySelector(".stats-header-row");
-      $headerRow && (this.$panel?.remove(), this.$status = null, this.$panel = createElement3("section", "bcp-quick-list"), this.$panel.id = panelId, this.$panel.setAttribute("aria-labelledby", titleId), this._renderSellPanel(), $headerRow.append(this.$panel));
+      $headerRow && (this.$panel?.remove(), this.$status = null, this.$panel = createElement4("section", "bcp-quick-list"), this.$panel.id = panelId, this.$panel.setAttribute("aria-labelledby", titleId), this._renderSellPanel(), $headerRow.append(this.$panel));
     }
     _renderSellPanel() {
-      this.$toggle = createElement3(
+      this.$toggle = createElement4(
         "button",
         "bcp-quick-list-toggle"
       ), this.$toggle.type = "button", this.$toggle.id = titleId, this.$toggle.setAttribute("aria-expanded", "false"), this.$toggle.setAttribute("aria-controls", bodyId);
-      let $title = createElement3("span", "bcp-quick-list-title");
+      let $title = createElement4("span", "bcp-quick-list-title");
       $title.append(
-        createElement3("i", "fa fa-tag"),
+        createElement4("i", "fa fa-tag"),
         " Sell your item"
-      ), this.$headMeta = createElement3("span", "bcp-quick-list-head-meta"), this.$caret = createElement3(
+      ), this.$headMeta = createElement4("span", "bcp-quick-list-head-meta"), this.$caret = createElement4(
         "i",
         "fa fa-chevron-down bcp-quick-list-caret"
-      ), this.$caret.setAttribute("aria-hidden", "true"), this.$toggle.append($title, this.$headMeta, this.$caret), this.$toggle.addEventListener("click", () => this._toggle()), this.$body = createElement3("div", "bcp-quick-list-body"), this.$body.id = bodyId, this.$body.hidden = !0, this.$panel.append(this.$toggle, this.$body), this._setExpanded(
+      ), this.$caret.setAttribute("aria-hidden", "true"), this.$toggle.append($title, this.$headMeta, this.$caret), this.$toggle.addEventListener("click", () => this._toggle()), this.$body = createElement4("div", "bcp-quick-list-body"), this.$body.id = bodyId, this.$body.hidden = !0, this.$panel.append(this.$toggle, this.$body), this._setExpanded(
         !!gmStorage_default.get(expandedStorageKey, !1),
         !1
       ), this._renderHeadMeta(), this._renderBody();
@@ -3832,21 +4681,21 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     _renderBody() {
       this.$body.replaceChildren();
-      let $rows = createElement3("div", "bcp-quick-list-rows");
+      let $rows = createElement4("div", "bcp-quick-list-rows");
       this.items.forEach((item) => $rows.append(this._createRow(item)));
-      let $hint = createElement3(
+      let $hint = createElement4(
         "p",
         "help-block",
         "Enter keys, refined metal, or both. Each copy is published separately."
       );
-      $hint.id = hintId, this.$status = createElement3("p", "bcp-quick-list-status"), this.$status.setAttribute("role", "status"), this.$status.setAttribute("aria-live", "polite"), this.$status.setAttribute("aria-atomic", "true"), this.$body.append($rows, $hint, this.$status);
+      $hint.id = hintId, this.$status = createElement4("p", "bcp-quick-list-status"), this.$status.setAttribute("role", "status"), this.$status.setAttribute("aria-live", "polite"), this.$status.setAttribute("aria-atomic", "true"), this.$body.append($rows, $hint, this.$status);
     }
     _createRow(item) {
-      let infoId = `${`bcp-quick-list-row-${item.id}`}-info`, $form = createElement3("form", "bcp-quick-list-row");
+      let infoId = `${`bcp-quick-list-row-${item.id}`}-info`, $form = createElement4("form", "bcp-quick-list-row");
       $form.setAttribute("aria-labelledby", infoId);
-      let $info = createElement3("div", "bcp-quick-list-row-info");
+      let $info = createElement4("div", "bcp-quick-list-row-info");
       $info.id = infoId;
-      let $idLink = createElement3(
+      let $idLink = createElement4(
         "a",
         "bcp-quick-list-item-link",
         `#${item.id}`
@@ -3867,7 +4716,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         "metal",
         "Ref",
         "Refined Metal"
-      ), $publish = createElement3(
+      ), $publish = createElement4(
         "button",
         "btn btn-primary bcp-quick-list-publish",
         "Publish"
@@ -3892,12 +4741,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ), $form.append($info, keys.group, metal.group, $publish), $form;
     }
     _createCurrencyField(idBase, name, addonText, ariaLabel = addonText) {
-      let id = `bcp-quick-list-${idBase}`, $group = createElement3(
+      let id = `bcp-quick-list-${idBase}`, $group = createElement4(
         "div",
         "input-group bcp-quick-list-currency"
-      ), $addon = createElement3("span", "input-group-addon", addonText);
+      ), $addon = createElement4("span", "input-group-addon", addonText);
       $addon.title = ariaLabel;
-      let $input = createElement3("input", "form-control");
+      let $input = createElement4("input", "form-control");
       return $input.id = id, $input.name = name, $input.type = "text", $input.inputMode = "decimal", $input.setAttribute("inputmode", "decimal"), $input.pattern = amountPattern2, $input.autocomplete = "off", $input.spellcheck = !1, $input.placeholder = "0", $input.maxLength = 12, $input.setAttribute("aria-label", ariaLabel), $input.setAttribute("aria-describedby", hintId), $group.append($addon, $input), { group: $group, input: $input };
     }
     async _handleRowSubmit(event, item, $keys, $metal, $form, $publish) {
@@ -4219,7 +5068,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   };
 
   // src/features/StnListings/requestText.js
-  var requestWithGm = (url) => new Promise((resolve, reject) => {
+  var requestWithGm2 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -4236,7 +5085,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     });
   });
   async function requestText(url) {
-    if (typeof GM_xmlhttpRequest == "function") return requestWithGm(url);
+    if (typeof GM_xmlhttpRequest == "function") return requestWithGm2(url);
     let response = await fetch(url);
     if (!response.ok) throw new Error(`Request failed with ${response.status}`);
     return response.text();
@@ -5061,19 +5910,6 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
-  // src/utils/closeOnOutsideClick.js
-  function closeOnOutsideClick($container, {
-    toggleSelector = null,
-    hiddenClass = "hidden",
-    onClose = () => $container.classList.add(hiddenClass)
-  } = {}) {
-    let handleClick = (event) => {
-      let $target = event.target;
-      typeof $target?.closest == "function" && (toggleSelector && $target.closest(toggleSelector) || $container.contains($target) || onClose());
-    };
-    return window.addEventListener("click", handleClick), () => window.removeEventListener("click", handleClick);
-  }
-
   // src/features/UI/components/DropdownMenu/index.js
   var visibleItemIconClass = "fa-eye", hiddenItemIconClass = "fa-eye-slash", DropdownMenu = class {
     constructor({
@@ -5254,12 +6090,29 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         label: module.moduleName,
         active: !!gmStorage_default.get(module.hideKey, !1),
         payload: module
-      })), featureItems = statsFeatureToggles.map((feature) => ({
-        kind: "feature",
-        label: feature.label,
-        active: !!gmStorage_default.get(feature.key, !1),
-        payload: feature
-      })), siteItems = this._getSiteLinkItems(), items = collapseItem ? [collapseItem, { divider: !0 }, ...moduleItems] : moduleItems;
+      })), featureItems = [
+        {
+          kind: "effects-picker",
+          label: "New effects picker",
+          active: !!gmStorage_default.get(effectsPickerKey, !0),
+          icons: { on: "fa-check", off: "fa-square-o" }
+        },
+        {
+          kind: "effects-separate",
+          label: "Separate Strange unusuals",
+          active: !!gmStorage_default.get(
+            effectsPickerSeparateKey,
+            !0
+          ),
+          icons: { on: "fa-check", off: "fa-square-o" }
+        },
+        ...statsFeatureToggles.map((feature) => ({
+          kind: "feature",
+          label: feature.label,
+          active: !!gmStorage_default.get(feature.key, !1),
+          payload: feature
+        }))
+      ], siteItems = this._getSiteLinkItems(), items = collapseItem ? [collapseItem, { divider: !0 }, ...moduleItems] : moduleItems;
       return featureItems.length && (items.length && items.push({ divider: !0 }), items.push(...featureItems)), siteItems.length ? [...items, { divider: !0 }, ...siteItems] : items;
     }
     /**
@@ -5286,6 +6139,20 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       if (item.kind === "collapse") return this._toggleModulesCollapse();
       if (item.kind === "site")
         return this.statsLinks.toggleSite(item.payload.siteName);
+      if (item.kind === "effects-picker") {
+        let enabled = gmStorage_default.toggle(
+          effectsPickerKey,
+          !0
+        );
+        return emitSettingsChange(effectsPickerKey, enabled), enabled;
+      }
+      if (item.kind === "effects-separate") {
+        let enabled = gmStorage_default.toggle(
+          effectsPickerSeparateKey,
+          !0
+        );
+        return emitSettingsChange(effectsPickerSeparateKey, enabled), enabled;
+      }
       if (item.kind === "feature") {
         let hidden = gmStorage_default.toggle(item.payload.key, !1);
         return document.body.classList.toggle(item.payload.className, hidden), emitSettingsChange(item.payload.key, hidden), hidden;
@@ -5433,7 +6300,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       new ItemInstancesCounter({
         itemData: statsLinks.itemData,
         statsModules
-      }).init(), initClassifiedsSection(statsLinks.itemData).catch(
+      }).init(), new EffectsPicker().init(), initClassifiedsSection(statsLinks.itemData).catch(
         (error) => console.error("Failed to init the classifieds section:", error)
       );
     }
