@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.7
+// @version      2.8
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -17,7 +17,7 @@
 // @connect      stntrading.eu
 // @connect      backpack.tf
 // ==/UserScript==
- 
+
 (() => {
   // src/styles/common.js
   var common_default = `
@@ -321,16 +321,19 @@ footer {
     box-shadow: 0 0 3px rgba(102, 175, 233, 0.45);
 }
 
-.bcp-effects-sort {
+.bcp-effects-sort,
+.bcp-effects-mode {
     flex: 0 0 auto;
 }
 
-.bcp-effects-sort .btn {
+.bcp-effects-sort .btn,
+.bcp-effects-mode .btn {
     padding: 3px 8px;
     font-size: 10px;
 }
 
-.bcp-effects-sort .btn.active {
+.bcp-effects-sort .btn.active,
+.bcp-effects-mode .btn.active {
     border-color: #374c5b;
     background: #374c5b;
     color: #fff;
@@ -362,6 +365,10 @@ footer {
 
 .bcp-effects-group-title.is-strange {
     color: #cf6a32;
+}
+
+.bcp-effects-group-title.is-favorite {
+    color: #b8860b;
 }
 
 .bcp-effects-group-count {
@@ -419,7 +426,7 @@ footer {
     background-color: #2d2437;
     background-position: center, center;
     background-repeat: no-repeat, no-repeat;
-    background-size: contain, 150% 150%;
+    background-size: contain, contain;
     box-sizing: border-box;
 }
 
@@ -470,6 +477,97 @@ footer {
     white-space: nowrap;
 }
 
+.bcp-effect-star {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: #d4a017;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.bcp-effect-star + .bcp-effect-price {
+    margin-left: 4px;
+}
+
+/* Dense image mode: keep names and optional values available to assistive
+   technology and in the option tooltip, but let the particle art lead. */
+.bcp-effects-groups[data-mode="icons"] .bcp-effects-grid {
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: 6px;
+}
+
+.bcp-effects-groups[data-mode="icons"] .bcp-effect-option {
+    position: relative;
+    display: block;
+    min-height: 0;
+    aspect-ratio: 1;
+    padding: 0;
+}
+
+.bcp-effects-groups[data-mode="icons"] .bcp-effect-image {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    border: 0;
+    border-radius: 3px;
+}
+
+.bcp-effects-groups[data-mode="icons"] .bcp-effect-body {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+.bcp-effects-groups[data-mode="icons"] .bcp-effect-star {
+    position: absolute;
+    top: 2px;
+    right: 3px;
+    margin: 0;
+    padding: 1px 2px;
+    border-radius: 2px;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Text-forward rows make long effect names easier to scan. */
+.bcp-effects-groups[data-mode="list"] .bcp-effects-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 3px;
+}
+
+.bcp-effects-groups[data-mode="list"] .bcp-effect-option {
+    min-height: 34px;
+    padding: 3px 7px;
+}
+
+.bcp-effects-groups[data-mode="list"] .bcp-effect-image {
+    width: 24px;
+    height: 24px;
+}
+
+.bcp-effects-groups[data-mode="list"] .bcp-effect-body {
+    flex-direction: row;
+    align-items: center;
+}
+
+.bcp-effects-groups[data-mode="list"] .bcp-effect-name {
+    display: block;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow-wrap: normal;
+}
+
+.bcp-effects-groups[data-mode="list"] .bcp-effect-price {
+    margin-left: auto;
+}
+
 .bcp-effects-empty {
     padding: 24px 12px;
     color: #888;
@@ -514,6 +612,16 @@ footer {
     .bcp-quality-picker {
         flex: 1 1 100%;
         width: 100%;
+    }
+}
+
+@media (max-width: 700px) {
+    .bcp-effects-groups[data-mode="icons"] .bcp-effects-grid {
+        grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    }
+
+    .bcp-effects-groups[data-mode="list"] .bcp-effects-grid {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 `;
@@ -711,6 +819,11 @@ li.listing.compact-listing.compact-listing-deviant:hover {
     display: none !important;
 }
 
+/* the effect short-name tag on an order icon is redundant */
+li.listing .tag.top-left {
+    display: none !important;
+}
+
 /* the effect is already a part of the item name */
 .compact-listing .tag.top-left {
     display: none !important;
@@ -785,6 +898,54 @@ li.listing.compact-listing.compact-listing-deviant:hover {
     text-overflow: ellipsis;
 }
 
+/*
+ * Non-compact rows keep the native bottom-right tag. It converts the price
+ * into one rounded number ("20.46 keys"), so "Full currency" replaces that
+ * value with the real keys/ref rows inside the same tag. The site span is
+ * only hidden by CSS, so switching the toggle off restores it untouched.
+ */
+.bcp-full-price {
+    display: none;
+}
+
+li.listing.full-currency:not(.compact-listing)
+    .tag.bottom-right.bcp-full-price-tag
+    .bcp-full-price {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    line-height: 1.2;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+/* the price-tag glyph is a small marker in every non-compact listing tag */
+li.listing:not(.compact-listing) .tag.bottom-right > .fa {
+    display: inline-block !important;
+    align-self: center;
+    font-size: 6px;
+}
+
+/* the native tag is one 12px line high - let the two rows grow it */
+li.listing.full-currency:not(.compact-listing)
+    .tag.bottom-right.bcp-full-price-tag {
+    align-items: flex-end;
+    justify-content: flex-end;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 1px 3px !important;
+    line-height: 1.2 !important;
+}
+
+/* the rounded value gives its room to the split rows; the glyph stays */
+li.listing.full-currency:not(.compact-listing)
+    .tag.bottom-right.bcp-full-price-tag
+    > span {
+    display: none !important;
+}
+
 /* the name goes first, the date with the seller sits under it */
 .compact-listing > .listing-body {
     display: flex !important;
@@ -832,6 +993,133 @@ li.listing.compact-listing.compact-listing-deviant:hover {
     line-height: 1.4 !important;
     white-space: normal !important;
     overflow-wrap: anywhere;
+}
+
+/* attached strange parts: narrow strip under the item icon */
+.bcp-strange-parts {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2px;
+    width: 73px;
+    max-width: 100%;
+    margin: 2px auto 4px;
+    overflow: hidden;
+    box-sizing: border-box;
+    border-radius: 2px;
+    background: #f0ad4e;
+    color: #fff;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    box-shadow: 1px 1px 1px #888;
+}
+
+/* the attached strip replaces the item's bottom margin */
+.listing-item > .item.bcp-has-strange-parts {
+    margin-bottom: 0;
+}
+
+.bcp-strange-parts-count {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 2px 3px;
+    background: var(--bcp-strange-count-bg, #e08e0b);
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.bcp-strange-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 10px;
+    height: 10px;
+    color: #fff;
+    font-size: 10px;
+    line-height: 1;
+}
+
+.bcp-strange-parts-price {
+    flex: 0 0 auto;
+    padding: 2px 4px;
+    overflow: hidden;
+    font-size: 9px;
+    text-align: center;
+    text-overflow: ellipsis;
+    line-height: 1.1;
+    white-space: nowrap;
+}
+
+.bcp-strange-parts-price-full {
+    display: none;
+}
+
+.bcp-strange-parts-price-short {
+    display: inline;
+}
+
+/* compact rows: icon + price chip on the first line, strip below them */
+.compact-listing > .listing-item {
+    display: grid !important;
+    grid-template-columns: auto auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 0 0.35em;
+    width: auto !important;
+    height: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    float: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+}
+
+.compact-listing > .listing-item > .item {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.compact-listing > .listing-item > .bcp-compact-price {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.compact-listing > .listing-item > .bcp-strange-parts {
+    flex-direction: row;
+    grid-column: 1 / span 2;
+    grid-row: 2;
+    width: 73px !important;
+    max-width: 73px;
+    margin: 2px 0 0;
+    font-size: 7px;
+    line-height: 1;
+    box-shadow: none;
+}
+
+.compact-listing > .listing-item > .bcp-strange-parts .bcp-strange-parts-count {
+    gap: 1px;
+    padding: 1px 2px;
+    font-size: 8px;
+}
+
+.compact-listing > .listing-item > .bcp-strange-parts .bcp-strange-icon {
+    width: 9px;
+    height: 9px;
+    font-size: 9px;
+}
+
+.compact-listing > .listing-item > .bcp-strange-parts .bcp-strange-parts-price {
+    padding: 1px 2px;
+    font-size: 8px;
 }
 
 /* the intent arrow stays next to the first line of the name */
@@ -2193,6 +2481,104 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         animation: none;
     }
 }
+
+/* listing trading actions: overcut buy orders and undercut sell listings */
+.listing-buttons .bcp-overcut-button,
+.listing-buttons .bcp-undercut-button {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 1;
+    vertical-align: middle;
+}
+
+.listing-buttons .bcp-overcut-button .fa-clone,
+.listing-buttons .bcp-undercut-button .fa-clone {
+    font-size: 11px;
+    line-height: 1;
+}
+
+/* small outlined badge keeps the direction readable on top of the clone */
+.listing-buttons .bcp-overcut-button .bcp-action-arrow,
+.listing-buttons .bcp-undercut-button .bcp-action-arrow {
+    position: absolute;
+    right: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 9px;
+    height: 9px;
+    color: #7a4300;
+    font-size: 8px;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.listing-buttons .bcp-overcut-button .bcp-action-arrow {
+    top: 1px;
+}
+
+.listing-buttons .bcp-undercut-button .bcp-action-arrow {
+    bottom: 1px;
+}
+
+/* the STN listing markup has no whitespace between its buttons */
+.listing-buttons .bcp-overcut-button + .bcp-stn-link,
+.listing-buttons .bcp-undercut-button + .bcp-stn-link {
+    margin-left: 4px !important;
+}
+
+.listing-buttons .bcp-overcut-button.bcp-trading-action-busy,
+.listing-buttons .bcp-undercut-button.bcp-trading-action-busy {
+    opacity: 0.65;
+    cursor: progress;
+}
+
+.listing-buttons .bcp-overcut-button.bcp-trading-action-success,
+.listing-buttons .bcp-undercut-button.bcp-trading-action-success {
+    outline: 2px solid #5cb85c;
+    outline-offset: 1px;
+}
+
+.listing-buttons .bcp-overcut-button.bcp-trading-action-error,
+.listing-buttons .bcp-undercut-button.bcp-trading-action-error {
+    outline: 2px solid #d9534f;
+    outline-offset: 1px;
+}
+
+/* compact rows hide every listing button except trade offers;
+   both trading actions must stay visible */
+.compact-listing .listing-buttons > button.bcp-overcut-button,
+.compact-listing .listing-buttons > button.bcp-undercut-button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    margin: 0 !important;
+    padding: 0 !important;
+    border-radius: 3px !important;
+    font-size: 11px;
+    line-height: 1;
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+.compact-listing .listing-buttons > button.bcp-overcut-button + .bcp-stn-link,
+.compact-listing .listing-buttons > button.bcp-undercut-button + .bcp-stn-link {
+    margin-left: 4px !important;
+}
 `;
 
   // src/styles/index.js
@@ -2491,7 +2877,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   // src/features/EffectsPicker/const.js
   var effectsPickerKey = "bcp_effects_picker";
   var effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSeparateKey = "bcp_effects_picker_separate";
-  var qualityOrder = [
+  var effectsPickerFavoritesKey = "bcp_effects_picker_favorites", effectsPickerModeKey = "bcp_effects_picker_mode", normalizeEffectsPickerMode = (mode) => ["cards", "icons", "list"].includes(mode) ? mode : "cards", effectsPickerShowValuesKey = "bcp_effects_picker_show_values";
+  var effectsPickerValuesCacheKey = "bcp_effects_picker_values_cache";
+  var effectNameForQuality = (name, quality) => {
+    let baseName = `${name ?? ""}`.trim().replace(/^strange\s+/i, "");
+    return quality === "Strange Unusual" && baseName ? `Strange ${baseName}` : baseName;
+  }, qualityOrder = [
     "Unique",
     "Strange",
     "Unusual",
@@ -2818,6 +3209,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
             !0
           ),
           onChange: (checked) => write(effectsPickerSeparateKey, checked)
+        }),
+        this._createToggleRow({
+          label: "Show effect values",
+          checked: read(
+            effectsPickerShowValuesKey,
+            !1
+          ),
+          onChange: (checked) => write(effectsPickerShowValuesKey, checked)
         })
       ), $rows.parentElement;
     }
@@ -3600,11 +3999,50 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     return $icon.className = "fa fa-ban", $b.append($icon), $b.title = `${blocked ? "Unblock" : "Block"} ${userName}?`, $b;
   }
 
+  // src/utils/strangeParts.js
+  var partPricePattern = /(\d+(?:[.,]\d+)?)(?:\s*[–—-]\s*(\d+(?:[.,]\d+)?))?\s*(keys?|ref|refined)\b/i, defaultRefPerKey = 65.5, toNumber = (value) => Number(String(value).replace(",", ".")), readStrangeParts = (data = {}) => {
+    let parts = [];
+    for (let index = 1; index <= 3; index += 1) {
+      let name = data[`part_name_${index}`], price = data[`part_price_${index}`];
+      !name && !price || parts.push({ name, price });
+    }
+    return parts;
+  }, parseStrangePartPrice = (value) => {
+    let match = `${value ?? ""}`.match(partPricePattern);
+    if (!match) return null;
+    let low = toNumber(match[1]), high = toNumber(match[2] ?? match[1]), unit = match[3].toLowerCase();
+    return !Number.isFinite(low) || !Number.isFinite(high) ? null : {
+      low: Math.min(low, high),
+      high: Math.max(low, high),
+      unit: unit.startsWith("key") ? "keys" : "ref"
+    };
+  }, estimateRefPerKey = (data = {}, tagText = "") => {
+    let { keys, metal } = parseListingPrice(data.listing_price), keyCount = Number(keys) || 0, metalValue = Number(metal) || 0, tagValue = Number.parseFloat(`${tagText ?? ""}`.replace(",", "."));
+    if (metalValue > 0 && Number.isFinite(tagValue) && tagValue > keyCount) {
+      let ratio = metalValue / (tagValue - keyCount);
+      if (ratio > 20 && ratio < 200) return ratio;
+    }
+    return defaultRefPerKey;
+  }, summarizeStrangeParts = (parts, refPerKey = defaultRefPerKey) => {
+    let rate = refPerKey > 0 ? refPerKey : defaultRefPerKey, low = 0, high = 0, priced = 0;
+    return parts.forEach((part) => {
+      let parsed = parseStrangePartPrice(part.price);
+      if (!parsed) return;
+      let factor = parsed.unit === "keys" ? 1 : 1 / rate;
+      low += parsed.low * factor, high += parsed.high * factor, priced += 1;
+    }), { count: parts.length, priced, low, high };
+  }, formatCompactKeys = (low, high) => {
+    if (!Number.isFinite(low) || !Number.isFinite(high) || high <= 0)
+      return "";
+    let average = (low + high) / 2, text = String(Math.round(average * 100) / 100);
+    return `${text} ${Number(text) === 1 ? "key" : "keys"}`;
+  };
+
   // src/features/UI/listing/index.js
   var sellerNameStylePattern = /^(?:awesome\d+|xmas|premium)$/, intentIconReplacements = {
     "fa-arrow-left": "fa-angle-left",
     "fa-arrow-right": "fa-angle-right"
-  };
+  }, fullPriceTagClass = "bcp-full-price-tag", fullPriceClass = "bcp-full-price";
   function getCurrencyRank(pricePart) {
     return /keys?/i.test(pricePart) ? 0 : /ref/i.test(pricePart) ? 1 : 2;
   }
@@ -3689,11 +4127,11 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       $userLink && (this.sellerNameStyleClass ??= this._findSellerNameStyleClass(), this.sellerNameStyleClass && $userLink.classList.toggle(this.sellerNameStyleClass, enabled));
     }
     /**
-     * Re-reads the listing price after a quick edit and rebuilds the compact chip.
+     * Re-reads the listing price after a quick edit and rebuilds both price views.
      */
     refreshPrice() {
-      this.$e.querySelector(`.${compactPriceClass}`)?.remove(), this.$e.classList.remove(compactPriceListingClass), this._renderCompactPrice();
-      let $tagValue = this.$e.querySelector(".tag.bottom-right span");
+      this.$e.querySelector(`.${compactPriceClass}`)?.remove(), this.$e.classList.remove(compactPriceListingClass), this._renderCompactPrice(), this._renderFullPriceTag();
+      let $tagValue = this.$e.querySelector(".tag.bottom-right > span");
       $tagValue && ($tagValue.textContent = this.priceParts.join(", "));
     }
     /**
@@ -3705,7 +4143,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       );
     }
     _render() {
-      this._rewriteDateCaptions(), this._removeOnlineIndicator(), this._replaceIntentIcons(), this.ageHighlightClass = this._findAgeHighlightClass(), this._makeStrangeNameClickable(), this._highlight(), this._renderTypeBadge(), this._renderBlockButton(), this._renderQuickEdit(), this._renderCompactPrice(), this._bindTruncation();
+      this._rewriteDateCaptions(), this._removeOnlineIndicator(), this._replaceIntentIcons(), this.ageHighlightClass = this._findAgeHighlightClass(), this._makeStrangeNameClickable(), this._highlight(), this._renderTypeBadge(), this._renderStrangeParts(), this._renderBlockButton(), this._renderQuickEdit(), this._renderCompactPrice(), this._renderFullPriceTag(), this._bindTruncation();
     }
     /**
      * The listing type is marked by a small icon next to the item name,
@@ -3719,6 +4157,40 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       let $icon = document.createElement("i");
       $icon.className = `${badge.iconClass} bcp-listing-type-icon`, $icon.title = `${badge.label} listing`, $name.append(" ", $icon);
     }
+    /**
+     * Strange parts have their own prices in the item data. A compact orange
+     * strip shows how many parts are attached and their summed value.
+     */
+    _renderStrangeParts() {
+      let parts = readStrangeParts(this.listing.data);
+      if (!parts.length) return;
+      let $listingItem = this.$e.querySelector(".listing-item");
+      if (!$listingItem) return;
+      let tagText = this.$e.querySelector(".tag.bottom-right > span")?.textContent ?? "", refPerKey = estimateRefPerKey(this.listing.data, tagText), summary = summarizeStrangeParts(parts, refPerKey), priceText = summary.priced ? formatCompactKeys(summary.low, summary.high) : "", $strip = document.createElement("span");
+      $strip.className = "bcp-strange-parts", $strip.title = `${parts.length} strange part${parts.length === 1 ? "" : "s"}${priceText ? ` \xB7 ~${priceText}` : ""}`;
+      let $item = this.$e.querySelector(".listing-item > .item");
+      if ($item) {
+        let itemStyle = window.getComputedStyle($item), itemWidth = $item.getBoundingClientRect().width, borderWidth = Number.parseFloat(itemStyle.borderTopWidth) || 0, borderColor = itemStyle.borderTopColor;
+        itemWidth > 0 && ($strip.style.width = `${Math.round(itemWidth)}px`), borderWidth > 0 && borderColor && ($strip.style.border = `${borderWidth}px solid ${borderColor}`), $strip.style.boxShadow = itemStyle.boxShadow && itemStyle.boxShadow !== "none" ? itemStyle.boxShadow : "1px 1px 1px #888", itemStyle.backgroundColor && itemStyle.backgroundColor !== "rgba(0, 0, 0, 0)" && $strip.style.setProperty(
+          "--bcp-strange-count-bg",
+          itemStyle.backgroundColor
+        ), $item.classList.add("bcp-has-strange-parts");
+      }
+      let $count = document.createElement("span");
+      $count.className = "bcp-strange-parts-count";
+      let $icon = document.createElement("i");
+      $icon.className = "fa fa-tachometer bcp-strange-icon", $icon.setAttribute("aria-hidden", "true");
+      let $number = document.createElement("span");
+      if ($number.textContent = `${parts.length}\xD7`, $count.append($icon, $number), $strip.append($count), priceText) {
+        let $price = document.createElement("span");
+        $price.className = "bcp-strange-parts-price";
+        let $full = document.createElement("span");
+        $full.className = "bcp-strange-parts-price-full", $full.textContent = priceText;
+        let $short = document.createElement("span");
+        $short.className = "bcp-strange-parts-price-short", $short.textContent = priceText.replace(/\s*keys?$/i, "k"), $price.append($full, $short), $strip.append($price);
+      }
+      $listingItem.append($strip);
+    }
     _renderQuickEdit() {
       ListingQuickEdit.canEdit(this.listing) && (this.quickEdit = new ListingQuickEdit(this.listing, {
         onSaved: () => this.refreshPrice()
@@ -3729,7 +4201,6 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
      * keep their own line and the numbers stay aligned.
      */
     _renderCompactPrice() {
-      if (this.$e.classList.contains(keysOnlyPriceListingClass)) return;
       let priceParts = this.priceParts, $listingItem = this.$e.querySelector(".listing-item");
       if (!priceParts.length || !$listingItem) return;
       let $price = document.createElement("span");
@@ -3737,6 +4208,24 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         let $row = document.createElement("span");
         $row.className = `${compactPriceClass}-row`, $row.textContent = pricePart, $price.append($row);
       }), this.$e.classList.add(compactPriceListingClass), $listingItem.append($price);
+    }
+    /**
+     * The native tag converts the whole price into one rounded number
+     * ("20.46 keys"). With "Full currency" on, the real keys/ref rows are put
+     * into the same tag; CSS keeps them hidden while the toggle is off, so the
+     * site's own value is never rewritten.
+     */
+    _renderFullPriceTag() {
+      let $tag = this.$e.querySelector(".tag.bottom-right");
+      if (!$tag) return;
+      $tag.querySelector(`.${fullPriceClass}`)?.remove(), $tag.classList.remove(fullPriceTagClass);
+      let priceParts = this.priceParts;
+      if (priceParts.length < 2) return;
+      let $price = document.createElement("div");
+      $price.className = fullPriceClass, priceParts.forEach((pricePart) => {
+        let $row = document.createElement("span");
+        $row.className = `${fullPriceClass}-row`, $row.textContent = pricePart, $price.append($row);
+      }), $tag.classList.add(fullPriceTagClass), $tag.append($price);
     }
     /**
      * Both dates of the listing ("Bumped" and "Listed").
@@ -4302,9 +4791,9 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     return response.text();
   }, EffectsPicker = class {
     constructor() {
-      this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.context = null, this.options = [], this.qualityOptions = [], this.search = "", this.sort = "alphabet", this.currentQuality = "", this.currentEffectId = effectIdFromHref(window.location.href), this.itemName = "", this.itemIcon = "", this._handleKeydown = (event) => this._onKeydown(event), this._handleSettings = (event) => {
+      this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.context = null, this.options = [], this.qualityOptions = [], this.search = "", this.sort = "alphabet", this.mode = this._getSavedMode(), this.currentQuality = "", this.currentEffectId = effectIdFromHref(window.location.href), this.currentEffectName = "", this.itemName = "", this.itemIcon = "", this.favorites = new Set(this._readFavorites()), this._handleKeydown = (event) => this._onKeydown(event), this._handleSettings = (event) => {
         let key = event.detail?.key;
-        if (key === effectsPickerSeparateKey) {
+        if (key === effectsPickerSeparateKey || key === effectsPickerShowValuesKey) {
           this.$picker && this._renderGrid();
           return;
         }
@@ -4320,14 +4809,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     _mount() {
       if (this.$picker) return;
       let context = this._detectContext();
-      context && (this.context = context, this.options = this._buildOptions(context), this.options.length && (this.search = "", this.sort = this._getSavedSort(), this.$picker = this._renderPicker(), this.$controls = createElement3("div", "bcp-effects-controls"), this.$controls.append(
+      context && (this.context = context, this.favorites = new Set(this._readFavorites()), this.options = this._buildOptions(context), this.options.length && (this.search = "", this.sort = this._getSavedSort(), this.mode = this._getSavedMode(), this.$picker = this._renderPicker(), this.$controls = createElement3("div", "bcp-effects-controls"), this.$controls.append(
         this.$picker,
         this._renderQualityPicker()
       ), context.$insert.before(this.$controls), this._renderQualityOptions(), context.$hidden.forEach(
         ($element) => $element?.classList.add(hiddenDefaultClass)
       ), this._unsubscribeOutside = closeOnOutsideClick(this.$picker, {
         onClose: () => this._setOpen(!1)
-      }), document.addEventListener("keydown", this._handleKeydown), this._loadStatsPrices()));
+      }), document.addEventListener("keydown", this._handleKeydown), this._loadEffectValues()));
     }
     _unmount() {
       this._unsubscribeOutside?.(), this._unsubscribeOutside = null, document.removeEventListener("keydown", this._handleKeydown), this.context?.$hidden.forEach(
@@ -4355,58 +4844,106 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return this._buildStatsOptions(context.$list);
     }
     _buildStatsOptions($list) {
-      let $item = document.querySelector(".stats-header-item > .item");
-      return this.itemName = $item?.dataset.name ?? "", this.itemIcon = this._getItemIcon($item), this.currentQuality = this._getCurrentQuality(), this.qualityOptions = this._extractQualityLinks(
+      let $item = document.querySelector(".stats-header-item > .item"), $links = [...$list.querySelectorAll("a[href]")];
+      this.itemName = $item?.dataset.name || decodeURIComponent(pathParts(window.location.href)[2] ?? ""), this.itemIcon = this._getItemIcon($item), this.currentQuality = this._getCurrentQuality(), !this.currentQuality && $links.length && (this.currentQuality = decodeURIComponent(
+        pathParts($links[0].getAttribute("href"))[1] ?? ""
+      )), this.currentEffectId = $item?.dataset.effect_id || effectIdFromHref(window.location.href), this.currentEffectName = $item?.dataset.effect_name?.trim() || this._getBreadcrumbEffectName(), this.qualityOptions = this._extractQualityLinks(
         document,
         this.itemName,
         this.currentQuality
-      ), [...$list.querySelectorAll("a[href]")].map(($link) => {
+      );
+      let seen = /* @__PURE__ */ new Set(), options = $links.map(($link) => {
         let href = $link.getAttribute("href"), effectId = effectIdFromHref(href);
-        if (!effectId) return null;
-        let parts = pathParts(href), quality = decodeURIComponent(parts[1] ?? "");
-        return {
-          name: $link.textContent.trim(),
+        return !effectId || seen.has(effectId) ? null : (seen.add(effectId), {
+          name: effectNameForQuality(
+            $link.textContent,
+            this.currentQuality
+          ),
           effectId,
-          quality,
-          strange: /strange/i.test(quality),
-          price: 0,
-          priceText: "",
-          existText: "",
+          quality: this.currentQuality,
+          strange: /strange/i.test(this.currentQuality),
+          value: 0,
+          valueText: "",
           itemIcon: this.itemIcon,
           particle: effectImageUrl(effectId),
-          href
-        };
+          href: this._effectHref(effectId)
+        });
       }).filter(Boolean);
+      return this.currentEffectId && !seen.has(this.currentEffectId) && options.unshift({
+        name: effectNameForQuality(
+          this.currentEffectName || `Effect ${this.currentEffectId}`,
+          this.currentQuality
+        ),
+        effectId: this.currentEffectId,
+        quality: this.currentQuality,
+        strange: /strange/i.test(this.currentQuality),
+        value: 0,
+        valueText: "",
+        itemIcon: this.itemIcon,
+        particle: effectImageUrl(this.currentEffectId),
+        href: this._effectHref(this.currentEffectId)
+      }), options;
+    }
+    _effectHref(effectId, quality = this.currentQuality) {
+      return `/stats/${encodeURIComponent(quality)}/${encodeURIComponent(
+        this.itemName
+      )}/Tradable/Craftable/${encodeURIComponent(effectId)}`;
+    }
+    _getBreadcrumbEffectName() {
+      if (!this.currentEffectId) return "";
+      let $crumbs = [
+        ...document.querySelectorAll(
+          ".stats-breadcrumbs a.stats-breadcrumb"
+        )
+      ];
+      return ($crumbs.find(
+        ($crumb) => effectIdFromHref($crumb.getAttribute("href") ?? "") === this.currentEffectId
+      ) ?? $crumbs.at(-1))?.textContent.trim() ?? "";
     }
     _isCurrentOption(option) {
       return option.effectId === this.currentEffectId && option.quality === this.currentQuality;
     }
-    _loadStatsPrices() {
-      if (!this.itemName) return;
-      let url = new URL(
-        `/unusual/${encodeURIComponent(this.itemName)}`,
-        window.location.origin
-      );
-      requestPageText(url.href).then((html) => {
-        if (!this.$picker) return;
-        let doc = new DOMParser().parseFromString(
-          html,
-          "text/html"
-        ), priceMap = /* @__PURE__ */ new Map();
-        doc.querySelectorAll(
-          ".unusual-pricelist > li.item"
-        ).forEach(($item) => {
-          priceMap.set($item.dataset.effect_id, {
-            price: Number($item.dataset.price) || 0,
-            priceText: $item.querySelector(".tag.bottom-right span")?.textContent.trim() ?? $item.dataset.p_bptf ?? "",
-            existText: $item.querySelector(".tag.top-left")?.textContent.trim() ?? ""
-          });
-        }), this.options.forEach((option) => {
-          let price = priceMap.get(option.effectId);
-          price && (option.price = price.price, option.priceText = price.priceText, option.existText = price.existText);
-        }), this._renderGrid();
+    _readFavorites() {
+      let stored = gmStorage_default.get(effectsPickerFavoritesKey, []);
+      return Array.isArray(stored) ? stored.map(String).filter(Boolean) : [];
+    }
+    _toggleFavorite(effectId) {
+      effectId && (this.favorites.has(effectId) ? this.favorites.delete(effectId) : this.favorites.add(effectId), gmStorage_default.set(effectsPickerFavoritesKey, [...this.favorites]), setTimeout(() => this._renderGrid(), 0));
+    }
+    /**
+     * The global effect list carries the average refined value. It is cached
+     * so browsing item pages does not refetch it every time.
+     */
+    _loadEffectValues() {
+      let cached = gmStorage_default.get(effectsPickerValuesCacheKey, null);
+      if (cached && typeof cached == "object" && cached.values && typeof cached.values == "object" && (this._applyEffectValues(cached.values), Date.now() - (cached.timestamp ?? 0) < 216e5))
+        return;
+      let url = new URL("/effects", window.location.origin).href;
+      requestPageText(url).then((html) => {
+        let values = this._parseEffectValues(html);
+        Object.keys(values).length && (gmStorage_default.set(effectsPickerValuesCacheKey, {
+          timestamp: Date.now(),
+          values
+        }), this.$picker && this._applyEffectValues(values));
       }).catch(() => {
       });
+    }
+    _parseEffectValues(html) {
+      let doc = new DOMParser().parseFromString(html, "text/html"), values = {};
+      return doc.querySelectorAll(
+        "#unusual-pricelist li.item[data-effect_id]"
+      ).forEach(($item) => {
+        values[$item.dataset.effect_id] = {
+          value: Number($item.dataset.price) || 0,
+          valueText: $item.querySelector(".tag.bottom-right")?.textContent.trim() ?? ""
+        };
+      }), values;
+    }
+    _applyEffectValues(values) {
+      this.options.forEach((option) => {
+        let entry = values[option.effectId];
+        entry && (option.value = Number(entry.value) || 0, option.valueText = entry.valueText ?? "");
+      }), this._renderGrid();
     }
     _extractQualityLinks(root, itemName, currentQuality) {
       let links = /* @__PURE__ */ new Map();
@@ -4423,6 +4960,11 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         quality && links.set(
           quality,
           `/stats/${encodeURIComponent(quality)}/${encodeURIComponent(itemName)}/Tradable/Craftable`
+        );
+      }), this.currentEffectId && ["Unusual", "Strange Unusual"].forEach((quality) => {
+        links.set(
+          quality,
+          this._effectHref(this.currentEffectId, quality)
         );
       }), [...links].map(([quality, href]) => ({ quality, href })).sort(
         (a, b) => qualityRank(a.quality) - qualityRank(b.quality) || a.quality.localeCompare(b.quality)
@@ -4459,7 +5001,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ), this.$trigger.addEventListener("click", () => this._setOpen(this.$menu?.hidden)), this.$menu = createElement3("div", "bcp-effects-menu"), this.$menu.hidden = !0, this.$menu.setAttribute("role", "dialog"), this.$menu.setAttribute("aria-label", "Effect picker"), this.$menu.append(
         this._renderToolbar(),
         this._renderGridContainer()
-      ), $picker.append(this.$trigger, this.$menu), this._updateTriggerMeta(), this._renderGrid(), $picker;
+      ), $picker.append(this.$trigger, this.$menu), this._updateTriggerMeta(), this._renderModeButtons(), this._renderGrid(), $picker;
     }
     _renderToolbar() {
       let $toolbar = createElement3("div", "bcp-effects-toolbar"), $search = createElement3(
@@ -4478,12 +5020,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         "div",
         "btn-group btn-group-sm bcp-effects-sort"
       );
-      return $sort.setAttribute("role", "group"), $sort.setAttribute("aria-label", "Sort effects"), this.$sortButtons = /* @__PURE__ */ new Map(), [
+      $sort.setAttribute("role", "group"), $sort.setAttribute("aria-label", "Sort effects"), this.$sortButtons = /* @__PURE__ */ new Map(), [
         { id: "alphabet", label: "A\u2013Z", title: "Sort by effect name" },
         {
           id: "value",
-          label: "Avg value",
-          title: "Sort by average value"
+          label: "Effect avg",
+          title: "Sort by average effect value (not item price)"
         }
       ].forEach(({ id, label, title }) => {
         let $button = createElement3(
@@ -4494,7 +5036,21 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         $button.type = "button", $button.title = title, $button.dataset.sort = id, $button.addEventListener("click", () => {
           this.sort = id, gmStorage_default.set(effectsPickerSortKey, id), this._renderSortButtons(), this._renderGrid();
         }), this.$sortButtons.set(id, $button), $sort.append($button);
-      }), $toolbar.append($search, $sort), $toolbar;
+      });
+      let $mode = createElement3(
+        "div",
+        "btn-group btn-group-sm bcp-effects-mode"
+      );
+      return $mode.setAttribute("role", "group"), $mode.setAttribute("aria-label", "Effect layout"), this.$modeButtons = /* @__PURE__ */ new Map(), [
+        { id: "cards", label: "Cards" },
+        { id: "icons", label: "Icons" },
+        { id: "list", label: "List" }
+      ].forEach(({ id, label }) => {
+        let $button = createElement3("button", "btn btn-default", label);
+        $button.type = "button", $button.title = `${label} layout`, $button.setAttribute("aria-label", `${label} effect layout`), $button.dataset.mode = id, $button.addEventListener("click", () => {
+          this.mode = id, gmStorage_default.set(effectsPickerModeKey, id), this._renderModeButtons(), this._renderGrid();
+        }), this.$modeButtons.set(id, $button), $mode.append($button);
+      }), $toolbar.append($search, $sort, $mode), $toolbar;
     }
     _renderQualityPicker() {
       let $wrapper = createElement3("div", "bcp-quality-picker"), $group = createElement3("div", "input-group input-group-sm"), $addon = createElement3("span", "input-group-addon");
@@ -4515,25 +5071,40 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     _renderGrid() {
       if (!this.$grid) return;
+      this.$grid.dataset.mode = this.mode, this.$grid.parentElement.dataset.mode = this.mode;
       let visible = this.options.filter(
         (option) => !this.search || option.name.toLowerCase().includes(this.search)
       ).sort((a, b) => this._compareOptions(a, b));
       this.$grid.replaceChildren(...this._renderGroups(visible)), this.$empty.hidden = visible.length > 0, this._updateTriggerMeta(visible.length);
     }
     _renderGroups(visible) {
-      if (!!!gmStorage_default.get(
+      let favorites = visible.filter(
+        (option) => this.favorites.has(option.effectId)
+      ), others = visible.filter(
+        (option) => !this.favorites.has(option.effectId)
+      ), groups = [];
+      if (favorites.length && groups.push(
+        this._renderGroup(
+          favorites,
+          "Favourites",
+          "is-favorite"
+        )
+      ), !!!gmStorage_default.get(
         effectsPickerSeparateKey,
         !0
-      )) return [this._renderGridSection(visible)];
-      let normal = visible.filter((option) => !option.strange), strange = visible.filter((option) => option.strange), groups = [];
-      return normal.length && groups.push(this._renderGroup(normal)), strange.length && groups.push(this._renderGroup(strange, "Strange")), groups;
+      ))
+        return others.length && groups.push(
+          favorites.length ? this._renderGroup(others) : this._renderGridSection(others)
+        ), groups;
+      let normal = others.filter((option) => !option.strange), strange = others.filter((option) => option.strange);
+      return normal.length && groups.push(this._renderGroup(normal)), strange.length && groups.push(this._renderGroup(strange, "Strange", "is-strange")), groups;
     }
-    _renderGroup(options, title = "") {
+    _renderGroup(options, title = "", titleClass = "") {
       let $group = createElement3("div", "bcp-effects-group");
       if (title) {
         let $title = createElement3(
           "div",
-          "bcp-effects-group-title is-strange"
+          ["bcp-effects-group-title", titleClass].filter(Boolean).join(" ")
         );
         $title.append(
           document.createTextNode(title),
@@ -4551,7 +5122,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return $grid.setAttribute("role", "list"), $grid.append(...options.map((option) => this._renderOption(option))), $grid;
     }
     _compareOptions(a, b) {
-      return this.sort === "value" && b.price !== a.price ? b.price - a.price : a.name.localeCompare(b.name, void 0, {
+      return this.sort === "value" && b.value !== a.value ? b.value - a.value : a.name.localeCompare(b.name, void 0, {
         sensitivity: "base"
       });
     }
@@ -4559,21 +5130,26 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return gmStorage_default.get(effectsPickerSortKey, "alphabet") === "value" ? "value" : "alphabet";
     }
     _renderOption(option) {
-      let $link = createElement3("a", "bcp-effect-option");
-      $link.href = option.href, $link.title = option.priceText ? `${option.name} \xB7 ${option.priceText}` : option.name, $link.setAttribute("role", "listitem"), this._isCurrentOption(option) && $link.classList.add("is-current");
+      let $link = createElement3("a", "bcp-effect-option"), showValues = !!gmStorage_default.get(
+        effectsPickerShowValuesKey,
+        !1
+      ), favorite = this.favorites.has(option.effectId), title = [option.name];
+      showValues && option.valueText && title.push(`Effect ${option.valueText}`), title.push(
+        favorite ? "Ctrl+click to remove favourite" : "Ctrl+click to favourite"
+      ), $link.href = option.href, $link.title = title.join(" \xB7 "), $link.setAttribute("aria-label", title.join(" \xB7 ")), $link.setAttribute("role", "listitem"), this._isCurrentOption(option) && $link.classList.add("is-current");
       let strange = !!option.strange;
       $link.classList.toggle("is-strange", strange);
       let $image = createElement3("span", "bcp-effect-image");
-      $image.style.backgroundImage = option.itemIcon ? `url("${option.itemIcon}"), url("${option.particle}")` : `url("${option.particle}")`, $image.style.backgroundSize = option.itemIcon ? "contain, 150% 150%" : "contain";
+      $image.style.backgroundImage = option.itemIcon ? `url("${option.itemIcon}"), url("${option.particle}")` : `url("${option.particle}")`, $image.style.backgroundSize = option.itemIcon ? "contain, contain" : "contain";
       let $body = createElement3("span", "bcp-effect-body"), $name = createElement3("span", "bcp-effect-name");
       return strange && /^strange\s/i.test(option.name) ? $name.append(
         createElement3("span", "bcp-effect-strange", "Strange"),
         document.createTextNode(option.name.slice(7))
-      ) : $name.textContent = option.name, $body.append($name), option.existText && $body.append(
-        createElement3("span", "bcp-effect-meta", option.existText)
-      ), $link.append($image, $body), option.priceText && $link.append(
-        createElement3("span", "bcp-effect-price", option.priceText)
-      ), $link;
+      ) : $name.textContent = option.name, $body.append($name), $link.append($image, $body), favorite && $link.append(createElement3("i", "fa fa-star bcp-effect-star")), showValues && option.valueText && this.mode !== "icons" && $link.append(
+        createElement3("span", "bcp-effect-price", option.valueText)
+      ), $link.addEventListener("click", (event) => {
+        !event.ctrlKey && !event.metaKey || (event.preventDefault(), event.stopPropagation(), this._toggleFavorite(option.effectId));
+      }), $link;
     }
     _renderQualityOptions() {
       if (!this.$qualitySelect) return;
@@ -4591,6 +5167,17 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         let active = id === this.sort;
         $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
       });
+    }
+    _renderModeButtons() {
+      this.$modeButtons?.forEach(($button, mode) => {
+        let active = mode === this.mode;
+        $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
+      });
+    }
+    _getSavedMode() {
+      return normalizeEffectsPickerMode(
+        gmStorage_default.get(effectsPickerModeKey, "cards")
+      );
     }
     _updateTriggerMeta(visibleCount = this.options.length) {
       if (this.$triggerMeta) {
@@ -5067,8 +5654,388 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
-  // src/features/StnListings/requestText.js
+  // src/utils/defaultDescription.js
+  var defaultDescriptionKey = "bcp_default_listing_description", promptText = "Default listing description (leave empty for none):", readDefaultDescription = () => {
+    let stored = gmStorage_default.get(defaultDescriptionKey, null);
+    return typeof stored == "string" ? stored : null;
+  }, ensureDefaultDescription = () => {
+    let stored = readDefaultDescription();
+    if (stored !== null) return stored;
+    let entered = null;
+    try {
+      entered = window.prompt(promptText, "");
+    } catch {
+      entered = "";
+    }
+    let value = entered == null ? "" : entered.trim();
+    return gmStorage_default.set(defaultDescriptionKey, value), value;
+  }, getDefaultDescription = () => {
+    let stored = readDefaultDescription();
+    return stored !== null ? stored : ensureDefaultDescription();
+  };
+
+  // src/utils/priceArithmetic.js
+  var toHundredths = (metal) => Math.round(Number(metal) * 100), roundKeyRate = (keyRate) => {
+    let rate = Number(keyRate);
+    if (!Number.isFinite(rate) || rate <= 0) return 0;
+    let hundredths = Math.round(rate * 100 / 11) * 11;
+    return Number((hundredths / 100).toFixed(2));
+  }, adjustPrice = ({ keys = 0, metal = 0 } = {}, deltaScraps = 0, keyRate = 0) => {
+    let keyCount = Number(keys), metalValue = Number(metal), delta = Number(deltaScraps);
+    if (!Number.isInteger(keyCount) || !Number.isInteger(delta) || !Number.isFinite(metalValue) || keyCount < 0 || metalValue < 0)
+      return null;
+    let roundedKeyRate = roundKeyRate(keyRate), rateHundredths = Math.round(roundedKeyRate * 100), previousHundredths = toHundredths(metalValue), nextKeys = keyCount, nextHundredths = previousHundredths + delta * 11;
+    if (rateHundredths > 0 && previousHundredths < rateHundredths && nextHundredths >= rateHundredths)
+      nextKeys += 1, nextHundredths -= rateHundredths;
+    else if (nextHundredths < 0) {
+      if (rateHundredths <= 0) return null;
+      nextKeys -= 1, nextHundredths += rateHundredths;
+    }
+    return nextKeys < 0 || nextKeys === 0 && nextHundredths < 11 ? null : {
+      keys: nextKeys,
+      metal: Number((nextHundredths / 100).toFixed(2))
+    };
+  };
+
+  // src/utils/requestText.js
   var requestWithGm2 = (url) => new Promise((resolve, reject) => {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url,
+      timeout: 8e3,
+      onload: (response) => {
+        if (response.status < 200 || response.status >= 300) {
+          reject(new Error(`HTTP ${response.status}`));
+          return;
+        }
+        resolve(response.responseText ?? "");
+      },
+      onerror: () => reject(new Error("Request failed")),
+      ontimeout: () => reject(new Error("Request timed out"))
+    });
+  });
+  async function requestText(url) {
+    let pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
+    try {
+      let response2 = await pageWindow.fetch(url, {
+        credentials: "same-origin"
+      });
+      if (response2.ok) return response2.text();
+    } catch {
+    }
+    if (typeof GM_xmlhttpRequest == "function")
+      try {
+        return await requestWithGm2(url);
+      } catch {
+      }
+    let response = await fetch(url, { credentials: "include" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  }
+
+  // src/utils/tradeLink.js
+  var tradeLinkStorageKey2 = "tradelink", isTradeLink = (value) => /^https?:\/\/steamcommunity\.com\/tradeoffer\/new\//i.test(
+    String(value).trim()
+  );
+  function getTradeLink({ steamId = null } = {}) {
+    let stored = gmStorage_default.get(tradeLinkStorageKey2, null);
+    if (stored && isTradeLink(stored)) return String(stored).trim();
+    let $ownLink = [
+      ...document.querySelectorAll(".user-link[data-offers-params]")
+    ].find(($link) => $link.dataset.id === steamId);
+    if ($ownLink) {
+      let link = `https://steamcommunity.com/tradeoffer/new/${$ownLink.dataset.offersParams}`;
+      return gmStorage_default.set(tradeLinkStorageKey2, link), link;
+    }
+    let entered = window.prompt(
+      "Steam trade offer link used for your listings:",
+      stored || "https://steamcommunity.com/tradeoffer/new/?partner=..."
+    );
+    if (!entered) return null;
+    let trimmed = entered.trim();
+    if (!isTradeLink(trimmed))
+      throw new Error("Enter a valid Steam trade offer URL.");
+    return gmStorage_default.set(tradeLinkStorageKey2, trimmed), trimmed;
+  }
+  var tradeLink_default = getTradeLink;
+
+  // src/features/ListingTradingActions/index.js
+  var listingEndpoint3 = "/classifieds/listing", overcutButtonClass = "btn btn-xs btn-bottom btn-warning bcp-overcut-button", undercutButtonClass = "btn btn-xs btn-bottom btn-warning bcp-undercut-button", overcutTitle = "Overcut +1 scrap", undercutTitle = "Undercut -1 scrap", successResetDelay = 2500, errorResetDelay = 5e3, cachedKeyRate = 0, createElement5 = (tag, className = "", text = "") => {
+    let $element = document.createElement(tag);
+    return className && ($element.className = className), text && ($element.textContent = text), $element;
+  }, appendFormValue2 = (params, key, value) => {
+    if (value == null) {
+      params.append(key, "");
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(
+        (entry, index) => appendFormValue2(params, `${key}[${index}]`, entry)
+      );
+      return;
+    }
+    if (typeof value == "object") {
+      Object.entries(value).forEach(
+        ([childKey, childValue]) => appendFormValue2(params, `${key}[${childKey}]`, childValue)
+      );
+      return;
+    }
+    params.append(key, String(value));
+  }, readKeyRate = (payload) => {
+    let results = Array.isArray(payload?.results) ? payload.results : [], match = `${(results.find(
+      (entry) => entry?.type === 3 && entry?.currency === "keys"
+    ) ?? results[0])?.string ?? ""}`.match(/([\d.,]+)\s*ref/i), rate = parseAmount(match?.[1]);
+    return Number.isFinite(rate) && rate > 0 ? rate : 0;
+  }, getKeyRate = async () => {
+    if (cachedKeyRate > 0) return cachedKeyRate;
+    let url = new URL(
+      `/search?text=${encodeURIComponent("convert 1 key")}`,
+      window.location.origin
+    ).href, responseText = await requestText(url), payload;
+    try {
+      payload = JSON.parse(responseText);
+    } catch {
+      throw new Error("the conversion endpoint returned an invalid response");
+    }
+    let rate = readKeyRate(payload);
+    if (!rate) throw new Error("the key rate could not be read");
+    return cachedKeyRate = rate, rate;
+  }, readListingPrice = (listing) => {
+    let entity = listing?.listing ?? listing, { keys, metal } = parseListingPrice(
+      entity?.data?.listing_price ?? ""
+    ), keyCount = parseAmount(keys), metalValue = parseAmount(metal);
+    return !Number.isFinite(keyCount) || !Number.isFinite(metalValue) || keyCount <= 0 && metalValue <= 0 ? null : { keys: keyCount, metal: metalValue };
+  }, buildBuyPayload = ({
+    price,
+    itemData,
+    token,
+    details = ""
+  }) => {
+    let params = new URLSearchParams({
+      intent: "buy",
+      "currencies[metal]": String(price.metal || 0),
+      "currencies[keys]": String(price.keys || 0),
+      promoted: "0",
+      buyout: "0",
+      offers: "1",
+      details
+    }), item = {
+      defindex: itemData?.defindex,
+      quality: itemData?.quality
+    };
+    return itemData?.effect_id && (item.attributes = [
+      { float_value: itemData.effect_id, defindex: 134 }
+    ]), item["user-id"] = token, item.quantity = 1, appendFormValue2(params, "item", item), params.append("user-id", token), params;
+  }, buildSellPayload = ({
+    price,
+    itemId,
+    tradeLink,
+    details = "",
+    token
+  }) => new URLSearchParams({
+    intent: "sell",
+    "currencies[metal]": String(price.metal || 0),
+    "currencies[keys]": String(price.keys || 0),
+    promoted: "0",
+    buyout: "0",
+    offers: "1",
+    trade_offer_url: tradeLink,
+    details,
+    id: itemId,
+    "user-id": token
+  }), shortReason = (error) => {
+    let message = (error instanceof Error ? error.message : String(error)).replace(/\s+/g, " ").trim().replace(/[.!?]+$/, "");
+    return message ? message.length > 48 ? `${message.slice(0, 47)}\u2026` : message : "unknown error";
+  }, readErrorMessage = async (response) => {
+    let message = `HTTP ${response.status}`;
+    try {
+      let payload = await response.json();
+      message = payload?.message ?? payload?.error ?? message;
+    } catch {
+    }
+    return message;
+  }, ListingTradingActions = class {
+    constructor({ listings = [], itemData = null } = {}) {
+      this.listings = Array.isArray(listings) ? listings : [], this.itemData = itemData ?? null, this.steamId = GlobalUserData.steamID64, this.appId = this.itemData?.app || GlobalUserData.appId, this.sku = this.itemData ? skuFromData(this.itemData) : "", this.tradingActions = [], this._loadCache(), this.listings.forEach((listing) => this._addListing(listing));
+    }
+    _loadCache() {
+      this.cache = this.steamId && this.appId ? InventoryCache.load(this.steamId, this.appId) : null, this.cachedItems = this.sku ? InventoryCache.getItemsForSku(this.cache, this.sku) : [];
+    }
+    _addListing(listing) {
+      let entity = listing?.listing ?? listing, $buttons = entity?.$e?.querySelector(".listing-buttons");
+      if (!$buttons || this._isOwnListing(listing)) return;
+      let intent = entity?.data?.listing_intent;
+      if (intent === "buy") {
+        this._addAction(listing, $buttons, "overcut");
+        return;
+      }
+      intent === "sell" && this.cachedItems.length && this._addAction(listing, $buttons, "undercut");
+    }
+    _ownerId(listing) {
+      return listing?.$e?.querySelector(".user-handle .user-link")?.dataset.id ?? null;
+    }
+    _isOwnListing(listing) {
+      return !!this.steamId && this._ownerId(listing) === this.steamId;
+    }
+    _addAction(listing, $buttons, kind) {
+      let isOvercut = kind === "overcut", defaultTitle = isOvercut ? overcutTitle : undercutTitle, $button = createElement5(
+        "button",
+        isOvercut ? overcutButtonClass : undercutButtonClass
+      );
+      $button.type = "button", $button.title = defaultTitle, $button.setAttribute("aria-label", defaultTitle);
+      let $base = createElement5("i", "fa fa-clone");
+      $base.setAttribute("aria-hidden", "true");
+      let $arrow = createElement5(
+        "i",
+        `fa fa-caret-${isOvercut ? "up" : "down"} bcp-action-arrow`
+      );
+      $arrow.setAttribute("aria-hidden", "true"), $button.append($base, $arrow);
+      let action = {
+        listing,
+        $button,
+        kind,
+        defaultTitle,
+        timer: null
+      };
+      $button.addEventListener("click", () => this._run(action)), $buttons.prepend($button), this.tradingActions.push(action);
+    }
+    async _run(action) {
+      if (action.$button.getAttribute("aria-busy") !== "true") {
+        clearTimeout(action.timer), action.timer = null, action.$button.classList.remove(
+          "bcp-trading-action-success",
+          "bcp-trading-action-error"
+        ), this._setBusy(action, !0);
+        try {
+          let description = getDefaultDescription(), price = readListingPrice(action.listing);
+          if (!price) throw new Error("listing price unavailable");
+          let keyRate = await getKeyRate(), adjusted = adjustPrice(
+            price,
+            action.kind === "overcut" ? 1 : -1,
+            keyRate
+          );
+          if (!adjusted)
+            throw new Error(
+              action.kind === "overcut" ? "price could not be increased" : "price is too low to undercut"
+            );
+          let priceText = formatListingPrice(
+            adjusted.keys,
+            adjusted.metal
+          );
+          if (!priceText) throw new Error("calculated price is invalid");
+          let token = GlobalUserData.listingToken;
+          if (!token) throw new Error("listing token unavailable");
+          action.kind === "overcut" ? await this._postOvercut(adjusted, token, description) : await this._postUndercut(
+            adjusted,
+            token,
+            priceText,
+            description
+          ), this._setStatus(action, `Listed: ${priceText}`, "success");
+        } catch (error) {
+          console.error(`${action.kind} failed:`, error), this._setStatus(action, `Failed: ${shortReason(error)}`, "error");
+        } finally {
+          this._setBusy(action, !1);
+        }
+      }
+    }
+    async _postOvercut(price, token, details) {
+      if (!this.itemData || this.itemData.defindex == null || this.itemData.quality == null)
+        throw new Error("item data unavailable");
+      let params = buildBuyPayload({
+        price,
+        itemData: this.itemData,
+        token,
+        details
+      });
+      await this._post(params);
+    }
+    async _postUndercut(price, token, priceText, details) {
+      let source = this._selectSellSource(details);
+      if (!source) throw new Error("no cached copy to list");
+      let tradeLink = tradeLink_default({ steamId: this.steamId });
+      if (!tradeLink) throw new Error("trade offer link required");
+      let params = buildSellPayload({
+        price,
+        itemId: source.id,
+        tradeLink,
+        details: source.details,
+        token
+      });
+      await this._post(params), this._updateCache(source.id, priceText);
+    }
+    /**
+     * Reprice an existing own sell listing when one is rendered on the page,
+     * otherwise use a cached copy: one already listed first, then an unlisted
+     * one, then any cached copy.
+     */
+    _selectSellSource(defaultDescription = "") {
+      this._loadCache();
+      let ownSellListings = this.listings.filter((listing) => {
+        let entity = listing?.listing ?? listing;
+        return this._isOwnListing(listing) && entity?.data?.listing_intent === "sell" && !!entity?.data?.id && (!this.sku || skuFromData(entity.data) === this.sku);
+      });
+      if (ownSellListings.length) {
+        let listing = ownSellListings[0], entity = listing?.listing ?? listing, comment = entity.data.listing_comment;
+        return {
+          id: String(entity.data.id),
+          details: typeof comment == "string" ? comment : defaultDescription
+        };
+      }
+      let listed = this.cachedItems.find(
+        (item2) => item2.listing_intent === "sell"
+      ), unlisted = this.cachedItems.find(
+        (item2) => !item2.listing_intent
+      ), item = listed ?? unlisted ?? this.cachedItems[0];
+      return item ? {
+        id: String(item.id),
+        details: defaultDescription
+      } : null;
+    }
+    _updateCache(itemId, priceText) {
+      if (!this.steamId || !this.appId) return;
+      let items = InventoryCache.load(this.steamId, this.appId).items.map(
+        (item) => String(item.id) === String(itemId) ? {
+          ...item,
+          listing_intent: "sell",
+          listing_price: priceText
+        } : item
+      );
+      InventoryCache.save(this.steamId, this.appId, items), this._loadCache();
+    }
+    async _post(params) {
+      let response = await fetch(listingEndpoint3, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        body: params
+      });
+      if (!response.ok)
+        throw new Error(await readErrorMessage(response));
+    }
+    _setBusy(action, busy) {
+      let { $button, defaultTitle } = action;
+      $button.disabled = busy, $button.classList.toggle("bcp-trading-action-busy", busy), $button.setAttribute("aria-busy", String(busy)), busy ? ($button.title = "Listing...", $button.setAttribute("aria-label", "Listing...")) : $button.title === "Listing..." && ($button.title = defaultTitle, $button.setAttribute("aria-label", defaultTitle));
+    }
+    _setStatus(action, title, state) {
+      let { $button, defaultTitle } = action, resetAfter = state === "success" ? successResetDelay : errorResetDelay;
+      clearTimeout(action.timer), $button.title = title, $button.setAttribute("aria-label", title), $button.classList.toggle(
+        "bcp-trading-action-success",
+        state === "success"
+      ), $button.classList.toggle(
+        "bcp-trading-action-error",
+        state === "error"
+      ), action.timer = setTimeout(() => {
+        action.timer = null, $button.title = defaultTitle, $button.setAttribute("aria-label", defaultTitle), $button.classList.remove(
+          "bcp-trading-action-success",
+          "bcp-trading-action-error"
+        );
+      }, resetAfter);
+    }
+  };
+
+  // src/features/StnListings/requestText.js
+  var requestWithGm3 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -5084,8 +6051,8 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ontimeout: () => reject(new Error("Request timed out"))
     });
   });
-  async function requestText(url) {
-    if (typeof GM_xmlhttpRequest == "function") return requestWithGm2(url);
+  async function requestText2(url) {
+    if (typeof GM_xmlhttpRequest == "function") return requestWithGm3(url);
     let response = await fetch(url);
     if (!response.ok) throw new Error(`Request failed with ${response.status}`);
     return response.text();
@@ -5223,7 +6190,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   }
 
   // src/features/StnListings/price.js
-  var defaultRefPerKey = 65.5, keyPattern = /([\d.]+)\s*keys?\b/i, refPattern = /([\d.]+)\s*(?:ref|refined)\b/i, median = (values) => {
+  var defaultRefPerKey2 = 65.5, keyPattern = /([\d.]+)\s*keys?\b/i, refPattern = /([\d.]+)\s*(?:ref|refined)\b/i, median = (values) => {
     let sorted = [...values].sort((a, b) => a - b);
     return sorted[Math.floor(sorted.length / 2)];
   }, parsePrice = (price = "") => {
@@ -5232,14 +6199,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       keys: keyMatch ? Number.parseFloat(keyMatch[1]) : 0,
       ref: refMatch ? Number.parseFloat(refMatch[1]) : 0
     };
-  }, priceToKeys = (price, refPerKey = defaultRefPerKey) => {
+  }, priceToKeys = (price, refPerKey = defaultRefPerKey2) => {
     let { keys, ref } = parsePrice(price);
     return keys + ref / refPerKey;
   }, formatKeys = (value) => {
     if (!Number.isFinite(value)) return "";
     let rounded = Math.round(value * 100) / 100;
     return `${rounded} ${rounded === 1 ? "key" : "keys"}`;
-  }, estimateRefPerKey = ($section) => {
+  }, estimateRefPerKey2 = ($section) => {
     let ratios = [];
     return $section.querySelectorAll(`li.listing:not(.${stnListingClass})`).forEach(($listing) => {
       let $item = $listing.querySelector(".item");
@@ -5250,7 +6217,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         $listing.querySelector(".tag.bottom-right")?.textContent ?? ""
       ) - keys, ratio = ref / keyPart;
       keyPart > 0 && ratio > 20 && ratio < 200 && ratios.push(ratio);
-    }), ratios.length ? median(ratios) : defaultRefPerKey;
+    }), ratios.length ? median(ratios) : defaultRefPerKey2;
   }, insertListingByPrice = ($list, $listing, value, intent, refPerKey) => {
     let $before = null, closestValue = null;
     [...$list.children].forEach(($competitor) => {
@@ -5278,7 +6245,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       if (!$itemTemplate) return;
       let url = buildStnItemUrl(itemData), page;
       try {
-        let html = await requestText(url);
+        let html = await requestText2(url);
         page = new DOMParser().parseFromString(html, "text/html");
       } catch (error) {
         console.warn("STN.tf listings are unavailable:", error.message);
@@ -5286,7 +6253,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       }
       let prices = parseItemPage(page);
       if (!prices) return;
-      let fullTitle = [itemData.effect_name, itemData.name].filter(Boolean).join(" "), refPerKey = estimateRefPerKey($section), $sellList = findOrderList($section, "sell orders"), $buyList = findOrderList($section, "buy orders"), addOrder = ({ $list, intent, price, stock = 0 }) => {
+      let fullTitle = [itemData.effect_name, itemData.name].filter(Boolean).join(" "), refPerKey = estimateRefPerKey2($section), $sellList = findOrderList($section, "sell orders"), $buyList = findOrderList($section, "buy orders"), addOrder = ({ $list, intent, price, stock = 0 }) => {
         if (!price || !$list) return;
         let keysValue = priceToKeys(price, refPerKey), compactPrice = formatKeys(keysValue);
         if (!compactPrice || keysValue <= 0) return;
@@ -6284,7 +7251,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     new EntitiesController($section);
     let { listings } = new ListingsController(Store.listings);
-    new ListingsControl({
+    new ListingTradingActions({ listings, itemData }), new ListingsControl({
       listings,
       filters: listingFilters.filter(
         (filter) => !filter.isGlobal && !filter.classifiedsOnly
