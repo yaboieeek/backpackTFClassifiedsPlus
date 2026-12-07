@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.8
+// @version      2.8.1
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -2486,19 +2486,6 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
 .listing-buttons .bcp-overcut-button,
 .listing-buttons .bcp-undercut-button {
     position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: 0 0 22px;
-    width: 22px;
-    height: 22px;
-    min-width: 22px;
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-size: 12px;
-    line-height: 1;
-    vertical-align: middle;
 }
 
 .listing-buttons .bcp-overcut-button .fa-clone,
