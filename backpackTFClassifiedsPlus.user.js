@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.9.0
+// @version      2.10.0
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -21,6 +21,21 @@
 // ==/UserScript==
 
 (() => {
+  // src/styles/advancedSearchNumeric.js
+  var advancedSearchNumeric_default = `
+.bcp-currency-hint {
+    display: block;
+    margin-top: 2px;
+    color: #777;
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+.bcp-currency-hint[hidden] {
+    display: none !important;
+}
+`;
+
   // src/styles/common.js
   var common_default = `
 :root {
@@ -126,10 +141,15 @@ footer {
 
 .bcp-modal-effects-picker .bcp-effects-search .input-group-addon,
 .bcp-modal-effects-picker .bcp-effects-search .form-control {
-    height: 34px;
+
+}
+
+#panel-particle input {
+    margin-bottom: 0 !important;
 }
 
 .bcp-modal-effects-picker .bcp-effects-search .input-group-addon {
+
 }
 
 .bcp-modal-effects-picker .bcp-effects-group-title.is-selected-group {
@@ -649,9 +669,6 @@ footer {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
 }
-#panel-particle input {
-	margin-bottom: 0 !important;
-}
 
 .bcp-effects-groups[data-mode="icons"] .bcp-effect-star {
     position: absolute;
@@ -754,6 +771,210 @@ footer {
     .bcp-effects-groups[data-mode="list"] .bcp-effects-grid {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+`;
+
+  // src/styles/hiddenListingsIndicator.js
+  var hiddenListingsIndicator_default = `
+.bcp-hidden-listings {
+    position: fixed;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 90;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px;
+    border: 1px solid #cfcfcf;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.95);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.bcp-hidden-listings.hidden,
+.bcp-hidden-listings-row.hidden {
+    display: none !important;
+}
+
+.bcp-hidden-listings-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 6px;
+    color: #374c5b;
+    font-size: 16px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.bcp-hidden-listings-icon {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    color: #59636a;
+    text-align: center;
+}
+
+img.bcp-hidden-listings-icon {
+    object-fit: contain;
+}
+
+.bcp-hidden-listings-count {
+    min-width: 26px;
+    padding: 3px 8px;
+    border-radius: 9999px;
+    background: #c84b43;
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    text-align: center;
+}
+`;
+
+  // src/styles/infiniteScroll.js
+  var infiniteScroll_default = `
+li.listing.bcp-infinite-hidden {
+    display: none !important;
+}
+
+.bcp-infinite-scroll {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+}
+
+.bcp-infinite-scroll.in-listings-control {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.bcp-infinite-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    color: #374c5b;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.bcp-infinite-checkbox {
+    margin: 0;
+}
+
+.bcp-infinite-status {
+    font-size: 12px;
+}
+
+.bcp-infinite-retry {
+    margin-left: auto;
+}
+
+.bcp-infinite-retry[hidden] {
+    display: none !important;
+}
+
+/*
+ * Placeholder rows shown in the trigger column while the next page loads.
+ * Each is a clone of a real listing row with its content stripped to grey
+ * bars, so the site's own listing styles size every block. Only the item
+ * artwork is overridden here.
+ */
+li.bcp-infinite-skeleton {
+    pointer-events: none;
+    animation: bcp-skeleton-pulse 1.1s ease-in-out infinite;
+}
+
+.bcp-infinite-skeleton .item {
+    background-color: #e8e8e8 !important;
+    border-color: #c9c9c9 !important;
+    box-shadow: none !important;
+}
+
+.bcp-infinite-skeleton .item-icon {
+    background-image: none !important;
+    background-color: #dedede;
+}
+
+.bcp-infinite-skeleton .icon-stack,
+.bcp-infinite-skeleton img {
+    display: none !important;
+}
+
+.bcp-skeleton-bar {
+    display: inline-block;
+    height: 0.72em;
+    border-radius: 2px;
+    background: #d5d5d5;
+    vertical-align: middle;
+}
+
+.bcp-infinite-skeleton .tag .bcp-skeleton-bar {
+    height: 7px;
+    background: #d9d9d9;
+}
+
+.bcp-skeleton-quote-bar {
+    display: block;
+    height: 11px;
+    margin: 3px 0;
+    background: #e3e3e3;
+}
+
+/* Keep the emptied header buttons at their site size (23x22). */
+.bcp-infinite-skeleton .listing-buttons a {
+    width: 23px;
+    height: 22px;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+.bcp-infinite-skeleton .quote-box {
+    overflow: hidden;
+}
+
+.bcp-infinite-skeleton .quote-box p {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .bcp-infinite-skeleton {
+        animation: none;
+    }
+}
+
+@keyframes bcp-skeleton-pulse {
+    0%,
+    100% {
+        opacity: 0.45;
+    }
+    50% {
+        opacity: 0.9;
+    }
+}
+
+.bcp-back-to-top {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 1000;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+.bcp-back-to-top[hidden] {
+    display: none !important;
 }
 `;
 
@@ -1481,6 +1702,12 @@ li.listing.full-currency:not(.compact-listing)
     opacity: 0.75;
 }
 
+.listing-title h5 img.bcp-listing-type-icon {
+    height: 12px;
+    width: auto;
+    vertical-align: -2px;
+}
+
 .compact-listing .listing-title h5 .bcp-listing-type-icon {
     font-size: 9px;
 }
@@ -1642,6 +1869,226 @@ h5 .bcp-stn-icon {
     background: rgba(89, 99, 106, 0.2) !important;
     color: inherit !important;
     opacity: 1;
+}
+`;
+
+  // src/styles/searchPresets.js
+  var searchPresets_default = `
+body.bcp-search-presets-on #search-crumbs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+body.bcp-search-presets-on #search-crumbs > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 28px;
+    max-width: 100%;
+    padding: 0 9px;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+body.bcp-search-presets-on #search-crumbs > *:hover,
+body.bcp-search-presets-on #search-crumbs > *:focus {
+    border-color: #a8a8a8;
+    background: #f7f7f7;
+    color: #333;
+    text-decoration: none;
+}
+
+body.bcp-search-presets-on #search-crumbs > * b {
+    font-weight: 600;
+}
+
+body.bcp-search-presets-on #search-crumbs > * .fa {
+    flex: 0 0 auto;
+    width: 12px;
+    text-align: center;
+    font-size: 11px;
+    color: #278094;
+}
+
+body.bcp-search-presets-on #search-crumbs > *:hover .fa,
+body.bcp-search-presets-on #search-crumbs > *:focus .fa {
+    color: #c84b43;
+}
+
+body.bcp-search-presets-on #search-crumbs #clear-filters {
+    margin-left: auto;
+    border-color: transparent;
+    background: transparent;
+    color: #b94a48;
+    font-weight: 600;
+}
+
+body.bcp-search-presets-on #search-crumbs #clear-filters:hover,
+body.bcp-search-presets-on #search-crumbs #clear-filters:focus {
+    border-color: #e0b4b4;
+    background: #fdf0f0;
+    color: #a93226;
+}
+
+body.bcp-search-presets-on #search-crumbs #clear-filters .fa {
+    color: inherit;
+}
+
+.bcp-search-presets {
+    box-sizing: border-box;
+}
+
+.bcp-search-presets.is-page {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #e6e6e6;
+}
+
+.bcp-search-presets.is-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0 0 12px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid #e6e6e6;
+}
+
+.bcp-presets-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.bcp-presets-label {
+    flex: 0 0 auto;
+    color: #777;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 28px;
+    text-transform: uppercase;
+}
+
+.bcp-search-presets .bcp-presets-input {
+    flex: 0 1 200px;
+    width: 200px;
+    min-width: 140px;
+    height: 28px;
+    padding: 4px 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    background: #fff;
+    color: #333;
+    font-size: 12px;
+    box-sizing: border-box;
+}
+
+.bcp-search-presets .bcp-presets-save {
+    flex: 0 0 auto;
+    height: 28px;
+    padding: 0 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    line-height: 26px;
+}
+
+.bcp-presets-list {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+}
+
+.bcp-search-presets.is-page .bcp-presets-list {
+    flex: none;
+    width: 100%;
+}
+
+.bcp-preset-group {
+    display: inline-flex;
+    align-items: stretch;
+    height: 28px;
+    overflow: hidden;
+    border: 1px solid #cfcfcf;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.bcp-search-presets .bcp-preset-group .btn {
+    height: 28px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 12px;
+    line-height: 28px;
+}
+
+.bcp-preset-apply {
+    max-width: 200px;
+    padding: 0 8px;
+    overflow: hidden;
+    background: transparent;
+    color: #333;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.bcp-preset-apply:hover,
+.bcp-preset-apply:focus {
+    background: #eef4f8;
+    color: #333;
+}
+
+.bcp-preset-group:has(.bcp-preset-apply.is-active) {
+    border-color: #278094;
+}
+
+.bcp-preset-apply.is-active {
+    background: #278094;
+    color: #fff;
+}
+
+.bcp-preset-delete {
+    flex: 0 0 auto;
+    width: 24px;
+    padding: 0;
+    border-left: 1px solid #e3e3e3 !important;
+    background: #f7f7f7;
+    color: #999;
+    font-size: 10px;
+    text-align: center;
+}
+
+.bcp-preset-delete:hover,
+.bcp-preset-delete:focus {
+    background: #fbeaea;
+    color: #c84b43;
+}
+
+.bcp-preset-group:has(.bcp-preset-apply.is-active) .bcp-preset-delete {
+    border-left-color: rgba(255, 255, 255, 0.35) !important;
+    background: #1f6d7d;
+    color: #fff;
+}
+
+.bcp-presets-empty {
+    color: #777;
+    font-size: 12px;
+    line-height: 28px;
 }
 `;
 
@@ -2756,6 +3203,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     let $style = document.createElement("style");
     $style.id = id, $style.textContent = cssText, document.head.append($style), injectedStyles.add(id);
   }
+  function injectAdvancedSearchNumericStyles() {
+    injectStyle(
+      advancedSearchNumeric_default,
+      "bcp-advanced-search-numeric-styles"
+    );
+  }
   function injectCommonStyles() {
     injectStyle(common_default, "bcp-common-styles");
   }
@@ -2763,7 +3216,13 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     injectCommonStyles(), injectStyle(listings_default, "bcp-listing-styles");
   }
   function injectClassifiedsStyles() {
-    injectListingStyles(), injectStyle(classifieds_default, "bcp-classifieds-styles");
+    injectListingStyles(), injectStyle(classifieds_default, "bcp-classifieds-styles"), injectHiddenListingsIndicatorStyles();
+  }
+  function injectHiddenListingsIndicatorStyles() {
+    injectStyle(
+      hiddenListingsIndicator_default,
+      "bcp-hidden-listings-indicator-styles"
+    );
   }
   function injectStatsPageStyles() {
     injectListingStyles(), injectStyle(statsPage_default, "bcp-stats-page-styles");
@@ -2774,8 +3233,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   function injectSettingsStyles() {
     injectStyle(settings_default, "bcp-settings-styles");
   }
+  function injectInfiniteScrollStyles() {
+    injectStyle(infiniteScroll_default, "bcp-infinite-scroll-styles");
+  }
   function injectEffectsPickerStyles() {
     injectStyle(effectsPicker_default, "bcp-effects-picker-styles");
+  }
+  function injectSearchPresetsStyles() {
+    injectStyle(searchPresets_default, "bcp-search-presets-styles");
   }
   function injectClassifiedsParticlePickerStyles() {
     injectStyle(
@@ -2821,6 +3286,43 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     );
   }
 
+  // src/features/StatsLinks/const.js
+  var marketplaceSiteName = "Marketplace.tf", manncoSiteName = "Mannco.store", marketplaceSiteIcon = "/images/marketplace-medium.png?v=2", sites = [
+    {
+      baseLink: "https://marketplace.tf/items/tf2/",
+      siteName: marketplaceSiteName,
+      siteIcon: marketplaceSiteIcon
+    },
+    {
+      baseLink: "https://mannco.store/item/440-",
+      siteName: manncoSiteName,
+      iconClass: "fa fa-money"
+    },
+    {
+      baseLink: "https://stntrading.eu/item/tf2/Unusual+",
+      siteName: "STN.tf",
+      siteIcon: "https://stntrading.eu/assets/img/logos/icon.svg"
+    },
+    {
+      baseLink: "https://gladiator.tf/sales?item=",
+      siteName: "Gladiator.tf",
+      inSideColumn: !0,
+      siteIcon: "data:image/png;base64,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"
+    },
+    {
+      baseLink: "https://next.backpack.tf/classifieds/snapshots/",
+      siteName: "Next snapshots",
+      iconClass: "fa fa-camera",
+      inSideColumn: !0
+    },
+    {
+      baseLink: "https://archivist.tf/history?item=",
+      siteName: "Archivist.tf",
+      iconClass: "fa fa-archive",
+      inSideColumn: !0
+    }
+  ], siteLinkHiddenKey = (siteName) => `hide_site_link_${siteName}`;
+
   // src/entities/listing/const.js
   var ListingType = Object.freeze({
     DEFAULT: "default",
@@ -2831,15 +3333,15 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     [ListingType.DEFAULT]: {},
     [ListingType.MARKETPLACE]: {
       hiddenClass: "marketplace-hidden",
-      badge: { iconClass: "fa fa-shopping-cart", label: "Marketplace" }
+      badge: { iconSrc: marketplaceSiteIcon, label: "Marketplace" }
     },
     [ListingType.SPELL]: {
       hiddenClass: "spell-hidden",
-      badge: { iconClass: "fa fa-magic", label: "Spell" }
+      badge: { iconClass: "fa fa-flask", label: "Spell" }
     },
     [ListingType.STRANGE]: {
       hiddenClass: "strange-hidden",
-      badge: { iconClass: "fa fa-star", label: "Strange unusual" }
+      badge: { iconClass: "fa fa-tachometer", label: "Strange unusual" }
     }
   }, blockedListingHighlight = "rgba(0,0,0,.1)", blockedListingHiddenClass = "blocked-listing", compactListingClass = "compact-listing", compactListingDeviantClass = "compact-listing-deviant", compactPriceClass = "bcp-compact-price", compactPriceListingClass = "has-compact-price", fullCurrencyListingClass = "full-currency", keysOnlyPriceListingClass = "keys-only-price", ListingAgeGroup = Object.freeze({
     FRESH: "fresh",
@@ -3327,7 +3829,8 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   ];
 
   // src/features/EffectsPicker/const.js
-  var effectsPickerKey = "bcp_effects_picker", effectsPickerDefault = !0, classifiedsParticlePickerKey = "bcp_classifieds_particle_picker", classifiedsParticlePickerDefault = !0, normalizeClassifiedsParticlePicker = (value) => value == null ? classifiedsParticlePickerDefault : !!value, effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSortDirectionKey = "bcp_effects_picker_sort_direction", effectsPickerGenerationsKey = "bcp_effects_picker_generations", effectsPickerGenerationsDefault = !1, effectsPickerGenerationsCacheKey = "bcp_effects_generations_cache", effectsPickerGenerationsCacheVersion = 1, effectsPickerSortIds = ["alphabet", "value", "release"], effectsPickerSortDirections = ["asc", "desc"], effectsPickerSortDirectionDefaults = {
+  var effectsPickerKey = "bcp_effects_picker", effectsPickerDefault = !0, classifiedsParticlePickerKey = "bcp_classifieds_particle_picker", classifiedsParticlePickerDefault = !0, normalizeClassifiedsParticlePicker = (value) => value == null ? classifiedsParticlePickerDefault : !!value, searchPresetsKey = "bcp_search_presets";
+  var searchPresetsEnabledKey = "bcp_search_presets_enabled", searchPresetsEnabledDefault = !0, normalizeSearchPresetsEnabled = (value) => value == null ? searchPresetsEnabledDefault : !!value, effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSortDirectionKey = "bcp_effects_picker_sort_direction", effectsPickerGenerationsKey = "bcp_effects_picker_generations", effectsPickerGenerationsDefault = !1, effectsPickerGenerationsCacheKey = "bcp_effects_generations_cache", effectsPickerGenerationsCacheVersion = 1, effectsPickerSortIds = ["alphabet", "value", "release"], effectsPickerSortDirections = ["asc", "desc"], effectsPickerSortDirectionDefaults = {
     alphabet: "asc",
     value: "desc",
     release: "desc"
@@ -3420,6 +3923,10 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     Genuine: "#4d7455",
     "Collector's": "#aa0000"
   }, qualityColor = (quality) => qualityColors[quality] ?? "#777", qualityClass = (quality) => qualityClasses[quality] ?? "";
+
+  // src/features/InfiniteScroll/const.js
+  var infiniteScrollEnabledKey = "bcp_infinite_scroll";
+  var normalizeInfiniteScrollEnabled = (value) => value == null ? !0 : !!value;
 
   // src/features/EffectsPicker/effectGenerationsBuilder.js
   var effectWikiUrl = "https://wiki.teamfortress.com/wiki/Unusual", effectsJsonUrl = "https://itempedia.tf/effects.json", screamFortressYears = {
@@ -3697,43 +4204,6 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   ];
 
-  // src/features/StatsLinks/const.js
-  var marketplaceSiteName = "Marketplace.tf", manncoSiteName = "Mannco.store", sites = [
-    {
-      baseLink: "https://marketplace.tf/items/tf2/",
-      siteName: marketplaceSiteName,
-      siteIcon: "/images/marketplace-medium.png?v=2"
-    },
-    {
-      baseLink: "https://mannco.store/item/440-",
-      siteName: manncoSiteName,
-      iconClass: "fa fa-money"
-    },
-    {
-      baseLink: "https://stntrading.eu/item/tf2/Unusual+",
-      siteName: "STN.tf",
-      siteIcon: "https://stntrading.eu/assets/img/logos/icon.svg"
-    },
-    {
-      baseLink: "https://gladiator.tf/sales?item=",
-      siteName: "Gladiator.tf",
-      inSideColumn: !0,
-      siteIcon: "data:image/png;base64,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"
-    },
-    {
-      baseLink: "https://next.backpack.tf/classifieds/snapshots/",
-      siteName: "Next snapshots",
-      iconClass: "fa fa-camera",
-      inSideColumn: !0
-    },
-    {
-      baseLink: "https://archivist.tf/history?item=",
-      siteName: "Archivist.tf",
-      iconClass: "fa fa-archive",
-      inSideColumn: !0
-    }
-  ], siteLinkHiddenKey = (siteName) => `hide_site_link_${siteName}`;
-
   // src/features/SettingsPanel/index.js
   var panelTitleId = "bcp-settings-title", createElement = (tag, className = "", text = "") => {
     let $element = document.createElement(tag);
@@ -3865,12 +4335,21 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
             onChange: (checked) => write(filter.key, checked)
           })
         );
-      }), $rows.parentElement;
+      }), $rows.append(
+        this._createToggleRow({
+          label: "Infinite scroll",
+          checked: read(
+            infiniteScrollEnabledKey,
+            !0
+          ),
+          onChange: (checked) => write(infiniteScrollEnabledKey, checked)
+        })
+      ), $rows.parentElement;
     }
     _createAdvancedSearchSection() {
       let { $rows } = this._createSection(
         "Advanced Search",
-        "Particle effect picker in the classifieds and premium search modal."
+        "Particle picker and saved searches in the classifieds and premium search modal."
       );
       return $rows.append(
         this._createToggleRow({
@@ -3880,6 +4359,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
             classifiedsParticlePickerDefault
           ),
           onChange: (checked) => write(classifiedsParticlePickerKey, checked)
+        }),
+        this._createToggleRow({
+          label: "Search presets",
+          checked: read(
+            searchPresetsEnabledKey,
+            searchPresetsEnabledDefault
+          ),
+          onChange: (checked) => write(searchPresetsEnabledKey, checked)
         })
       ), $rows.parentElement;
     }
@@ -4273,11 +4760,424 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
+  // src/utils/requestText.js
+  var requestWithGm2 = (url) => new Promise((resolve, reject) => {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url,
+      timeout: 8e3,
+      onload: (response) => {
+        if (response.status < 200 || response.status >= 300) {
+          reject(new Error(`HTTP ${response.status}`));
+          return;
+        }
+        resolve(response.responseText ?? "");
+      },
+      onerror: () => reject(new Error("Request failed")),
+      ontimeout: () => reject(new Error("Request timed out"))
+    });
+  });
+  async function requestText2(url, timeoutMs = 0) {
+    let pageWindow5 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, AbortCtor = pageWindow5.AbortController ?? AbortController, controller = timeoutMs > 0 && typeof AbortCtor == "function" ? new AbortCtor() : null, timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      let response2 = await pageWindow5.fetch(url, {
+        credentials: "same-origin",
+        ...controller ? { signal: controller.signal } : {}
+      });
+      if (response2.ok) return response2.text();
+    } catch {
+    } finally {
+      timer && clearTimeout(timer);
+    }
+    if (typeof GM_xmlhttpRequest == "function")
+      try {
+        return await requestWithGm2(url);
+      } catch {
+      }
+    let response = await fetch(url, { credentials: "include" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.text();
+  }
+
+  // src/features/InfiniteScroll/pagination.js
+  var pageFromUrl = (url) => {
+    try {
+      return Number(new URL(url, "https://backpack.tf").searchParams.get("page")) || 1;
+    } catch {
+      return 1;
+    }
+  }, nextPageUrl = (currentUrl, page) => {
+    let url = new URL(currentUrl, "https://backpack.tf");
+    return url.searchParams.set("page", String(page)), url.toString();
+  }, listingKey = ($node) => {
+    if (!$node) return "";
+    if ($node.id) return $node.id;
+    let assetId = $node.querySelector?.(".item")?.dataset?.id;
+    return assetId ? `asset-${assetId}` : "";
+  }, lastPageFromDocument = (doc, fallback = 1) => {
+    let $last = [...doc?.querySelectorAll?.(".pagination a") ?? []].find(
+      ($link) => $link.querySelector?.("i.fa-angle-double-right")
+    ) ?? doc?.querySelector?.(".pagination")?.lastElementChild?.querySelector?.("a"), href = $last?.getAttribute?.("href") ?? $last?.href;
+    return href ? pageFromUrl(href) : fallback;
+  }, triggerListings = (nodes, column) => nodes.filter(($node) => columnKeyForNode($node) === column), columnKeyForNode = ($node) => {
+    let heading = $node.closest?.(".panel-main")?.querySelector?.(".panel-heading")?.textContent?.replace(/\s+/g, " ")?.trim().toLowerCase();
+    return heading?.includes("sell") ? "sell" : heading?.includes("buy") ? "buy" : "";
+  };
+
+  // src/features/InfiniteScroll/index.js
+  var pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, hiddenClass = "bcp-infinite-hidden", barClass = "bcp-infinite-scroll", isEnabled = () => normalizeInfiniteScrollEnabled(
+    gmStorage_default.get(
+      infiniteScrollEnabledKey,
+      !0
+    )
+  ), pageSize = () => 10, InfiniteScroll = class {
+    constructor({
+      listingsController = null,
+      listingsControl = null,
+      pageControl = null,
+      controlHostSelector = ".listings-control"
+    } = {}) {
+      this.listingsController = listingsController, this.listingsControl = listingsControl, this.pageControl = pageControl, this.controlHostSelector = controlHostSelector, this._buffer = [], this._seen = /* @__PURE__ */ new Set(), this._loading = !1, this._fetching = !1, this._ended = !1, this._bar = null, this._status = null, this._retry = null, this._checkbox = null, this._backToTop = null, this._checkTimer = null, this._currentPage = pageFromUrl(pageWindow.location.href), this._deadstop = !1, this._buyPagesFetched = 0, this._lastPageHasSell = !1, this._skeletons = [], this._lastPage = this._readLastPage(document, this._currentPage), this._initialized = !1;
+    }
+    init() {
+      injectInfiniteScrollStyles(), window.addEventListener(settingsChangedEvent, (event) => {
+        let { key, value } = event.detail ?? {};
+        key === infiniteScrollEnabledKey && this._apply(!!value);
+      }), document.addEventListener("hidden.bs.modal", () => {
+        this._scheduleCheck();
+      }), window.addEventListener(
+        "scroll",
+        () => this._scheduleCheck(),
+        { passive: !0 }
+      ), this._apply();
+    }
+    _apply(enabled = isEnabled()) {
+      if (this._mountControls(), this._checkbox && (this._checkbox.checked = enabled), !enabled) {
+        this._backToTop?.remove(), this._backToTop = null, this._disableLoading();
+        return;
+      }
+      this._mountBackToTop(), this._initialized || (this._seedInitialListings(), this._initialized = !0), this._reveal(this._buffer.length, !1), this._updateStatus(), this._updateBackToTop(), this._prefetch();
+    }
+    _disableLoading() {
+      clearTimeout(this._checkTimer), this._checkTimer = null, this._removeSkeletons();
+      let hidden = [...document.querySelectorAll(`li.listing.${hiddenClass}`)];
+      hidden.forEach(($node) => $node.classList.remove(hiddenClass)), this._buffer = [], hidden.length && this._enhanceVisible(hidden), this._status && (this._status.textContent = "Infinite scroll off");
+    }
+    _seedInitialListings() {
+      let nodes = [...document.querySelectorAll("li.listing")];
+      this._lastPageHasSell = nodes.some(
+        ($node) => columnKeyForNode($node) === "sell"
+      ), nodes.forEach(($node) => {
+        let key = listingKey($node);
+        key && this._seen.add(key);
+      }), this._buffer = nodes, this._buffer.forEach(($node) => $node.classList.add(hiddenClass)), this._ended = this._currentPage >= this._lastPage && !nodes.length;
+    }
+    _readLastPage(doc, fallback) {
+      let fromDoc = lastPageFromDocument(doc, 0);
+      return fromDoc > 0 ? fromDoc : this.pageControl?.lastPage ? this.pageControl.lastPage : fallback;
+    }
+    _mountControls() {
+      if (this._bar && document.contains(this._bar)) return;
+      let $host = document.querySelector(this.controlHostSelector) ?? document.querySelector(".listings-control");
+      if (!$host) return;
+      let $bar = document.createElement("div");
+      $bar.className = `${barClass} in-listings-control`;
+      let $label = document.createElement("label");
+      $label.className = "bcp-infinite-toggle";
+      let $checkbox = document.createElement("input");
+      $checkbox.type = "checkbox", $checkbox.className = "bcp-infinite-checkbox", $checkbox.checked = isEnabled(), $checkbox.setAttribute("aria-label", "Infinite scroll"), $checkbox.addEventListener("change", () => {
+        let checked = $checkbox.checked;
+        gmStorage_default.set(infiniteScrollEnabledKey, checked), this._apply(checked);
+      }), $label.append($checkbox, document.createTextNode("Infinite scroll")), this._status = document.createElement("span"), this._status.className = "bcp-infinite-status text-muted", this._status.setAttribute("role", "status"), this._retry = document.createElement("button"), this._retry.type = "button", this._retry.className = "btn btn-default btn-xs bcp-infinite-retry", this._retry.textContent = "Retry", this._retry.hidden = !0, this._retry.addEventListener("click", () => {
+        this._retry.hidden = !0, this._maybeLoad();
+      }), $bar.append($label, this._status, this._retry), this._bar = $bar, this._checkbox = $checkbox, $host.append($bar);
+    }
+    _mountBackToTop() {
+      if (this._backToTop && document.contains(this._backToTop)) return;
+      let $button = document.createElement("button");
+      $button.type = "button", $button.className = "btn btn-primary bcp-back-to-top", $button.title = "Back to top", $button.setAttribute("aria-label", "Back to top"), $button.hidden = !0, $button.append(document.createElement("i")), $button.querySelector("i").className = "fa fa-arrow-up", $button.addEventListener("click", () => {
+        pageWindow.scrollTo({ top: 0, behavior: "smooth" });
+      }), this._backToTop = $button, document.body.append($button), this._updateBackToTop();
+    }
+    _updateBackToTop() {
+      this._backToTop && (this._backToTop.hidden = pageWindow.scrollY <= 600);
+    }
+    _isModalOpen() {
+      return document.body.classList.contains("modal-open") || !!document.querySelector(".modal.in");
+    }
+    _scheduleCheck() {
+      this._checkTimer || (this._checkTimer = setTimeout(() => {
+        this._checkTimer = null, isEnabled() && (this._updateBackToTop(), !this._isModalOpen() && this._maybeLoad());
+      }, 60));
+    }
+    /**
+     * Trigger listings that still have content below the viewport. Buy
+     * Orders usually holds far more rows than Sell Orders, so Sell Orders
+     * drives prefetch/reveal while the latest loaded page still has
+     * sellers. Only when a loaded page has no sellers at all does the
+     * trigger move to Buy Orders, waiting for the middle of its last
+     * section instead of firing endlessly on the empty sell field.
+     */
+    _triggerColumn() {
+      return this._lastPageHasSell ? "sell" : "buy";
+    }
+    _remainingRows() {
+      let bottom = window.innerHeight, below = [
+        ...document.querySelectorAll(
+          `li.listing:not(.${hiddenClass}):not(.bcp-infinite-skeleton)`
+        )
+      ].filter(($node) => $node.getBoundingClientRect().bottom > bottom);
+      return triggerListings(below, this._triggerColumn()).length;
+    }
+    _listForColumn(column) {
+      let lists = [...document.querySelectorAll("ul.media-list")];
+      return lists.find(($list) => $list.closest(".panel-main")?.querySelector(".panel-heading")?.textContent?.toLowerCase()?.includes(column)) ?? lists[0];
+    }
+    _showSkeletons() {
+      this._removeSkeletons();
+      let $list = this._listForColumn(this._triggerColumn()), $template = $list?.querySelector("li.listing:not(.bcp-infinite-skeleton)") ?? document.querySelector("li.listing:not(.bcp-infinite-skeleton)");
+      if (!(!$list || !$template))
+        for (let i = 0; i < pageSize(); i += 1) {
+          let $skeleton = this._buildSkeleton($template);
+          $list.append($skeleton), this._skeletons.push($skeleton);
+        }
+    }
+    _buildSkeleton($template) {
+      let $clone = $template.cloneNode(!0);
+      $clone.classList.add("bcp-infinite-skeleton"), $clone.removeAttribute("id"), $clone.setAttribute("aria-hidden", "true"), $clone.querySelectorAll(
+        '[style*="display:none"], [style*="display: none"]'
+      ).forEach(($node) => $node.remove()), $clone.querySelectorAll("*").forEach(($node) => {
+        [...$node.getAttributeNames()].forEach((name) => {
+          (name.startsWith("data-") || name === "style" || name === "title" || name === "id" || name === "href") && $node.removeAttribute(name);
+        });
+      }), $clone.querySelectorAll("img, .bcp-strange-parts, script, style").forEach(($node) => $node.remove()), $clone.querySelectorAll(".listing-buttons a").forEach(($button) => {
+        $button.innerHTML = "";
+      }), $clone.querySelectorAll(".quote-box p").forEach(($p) => {
+        $p.innerHTML = "", ["96%", "84%", "62%"].forEach((width) => {
+          let $bar = document.createElement("span");
+          $bar.className = "bcp-skeleton-bar bcp-skeleton-quote-bar", $bar.style.width = width, $p.append($bar);
+        });
+      });
+      let textNodes = [], walker = document.createTreeWalker($clone, NodeFilter.SHOW_TEXT), node;
+      for (; node = walker.nextNode(); ) textNodes.push(node);
+      return textNodes.forEach(($text) => {
+        let text = $text.textContent.trim();
+        if (!text) {
+          $text.textContent = "";
+          return;
+        }
+        let $bar = document.createElement("span");
+        $bar.className = "bcp-skeleton-bar", $bar.style.width = `${Math.min(16, Math.max(2.5, text.length * 0.55))}em`, $text.replaceWith($bar);
+      }), $clone;
+    }
+    _removeSkeletons() {
+      this._skeletons.forEach(($node) => $node.remove()), this._skeletons = [];
+    }
+    async _prefetch() {
+      if (this._fetching || this._loading || this._ended || this._deadstop || this._isModalOpen() || this._currentPage >= this._lastPage)
+        return;
+      if (!this._lastPageHasSell && this._buyPagesFetched >= 10) {
+        this._deadstop = !0, this._updateStatus();
+        return;
+      }
+      let fetchedInBuyMode = !this._lastPageHasSell;
+      this._fetching = !0, this._showSkeletons(), this._updateStatus();
+      try {
+        await this._fetchNextPage(), fetchedInBuyMode && (this._buyPagesFetched += 1);
+      } catch (error) {
+        console.error("[BCP] infinite scroll prefetch failed", error), this._retry && (this._retry.hidden = !1), this._updateStatus("Couldn\u2019t load more listings.");
+      } finally {
+        this._fetching = !1, this._removeSkeletons(), this._updateStatus(), this._buffer.length && this._remainingRows() <= 5 && (this._reveal(pageSize()), this._updateStatus());
+      }
+    }
+    async _maybeLoad() {
+      if (!isEnabled() || this._isModalOpen() || pageWindow.scrollY < 120) return;
+      let remaining = this._remainingRows();
+      this._buffer.length <= pageSize() && remaining <= 8 && await this._prefetch(), this._buffer.length && this._remainingRows() <= 5 && (this._reveal(pageSize()), this._updateStatus());
+    }
+    _visibleCount() {
+      return [
+        ...document.querySelectorAll(
+          "li.listing:not(.bcp-infinite-skeleton)"
+        )
+      ].filter(($node) => !$node.classList.contains(hiddenClass)).length;
+    }
+    _totalCount() {
+      return document.querySelectorAll(
+        "li.listing:not(.bcp-infinite-skeleton)"
+      ).length;
+    }
+    _updateStatus(extra = "") {
+      if (!this._status) return;
+      let visible = this._visibleCount(), total = this._totalCount(), buffered = this._buffer.length;
+      this._fetching ? this._status.textContent = "Fetching next page\u2026" : extra ? this._status.textContent = extra : this._ended ? this._status.textContent = `End of results \xB7 ${visible} loaded` : this._deadstop && !buffered ? this._status.textContent = `Stopped after ${10} buy pages \xB7 ${visible} loaded` : buffered ? this._status.textContent = `Showing ${visible} of ${total} loaded \xB7 scroll for more` : this._status.textContent = `Showing ${visible} loaded \xB7 scroll for more`, this._checkbox && (this._checkbox.checked = isEnabled());
+    }
+    _reveal(count, enhance = !0) {
+      let batch = this._buffer.splice(0, Math.max(0, count));
+      return batch.length ? (batch.forEach(($node) => $node.classList.remove(hiddenClass)), enhance && this._enhanceVisible(batch), batch.length) : 0;
+    }
+    _enhanceVisible($nodes) {
+      let entities = $nodes.map(($node) => new Listing($node));
+      entities.forEach((entity) => {
+        entity.user && Store.users.push(entity.user), entity.item && Store.items.push(entity.item);
+      });
+      let views = this.listingsController?.addListings ? this.listingsController.addListings(entities) : [];
+      views.length && this.listingsControl?.addListings?.(views), this._bindSiteListingViews($nodes), this._enhanceAppendedTimes($nodes), this._bindItemPopovers($nodes);
+    }
+    async _fetchNextPage() {
+      let nextPage = this._currentPage + 1, url = nextPageUrl(pageWindow.location.href, nextPage), html = await requestText2(url), DOMParserCtor = pageWindow.DOMParser ?? DOMParser, doc = new DOMParserCtor().parseFromString(html, "text/html");
+      this._lastPage = this._readLastPage(doc, this._lastPage);
+      let fetched = [...doc.querySelectorAll("li.listing")];
+      if (this._lastPageHasSell = fetched.some(
+        ($node) => columnKeyForNode($node) === "sell"
+      ), !fetched.length)
+        return this._currentPage = nextPage, 0;
+      let targetBySourceList = this._buildTargetListMap(doc), fresh = fetched.map(($source) => ({ $source, key: listingKey($source) })).filter(({ key }) => !key || !this._seen.has(key)).filter(({ key }) => key ? this._seen.has(key) ? !1 : (this._seen.add(key), !0) : !0).map(({ $source }) => $source).map(($source) => ({
+        $source,
+        $targetList: targetBySourceList.get(
+          $source.closest("ul.media-list")
+        )
+      })).filter(({ $targetList }) => $targetList).map(({ $source, $targetList }) => ($targetList.append($source), $source.classList.add(hiddenClass), this._buffer.push($source), $source));
+      return fresh.length ? (this._currentPage = nextPage, this._currentPage >= this._lastPage && (this._ended = !0), this.pageControl && (this.pageControl.currentPage = nextPage, this.pageControl.lastPage = this._lastPage), fresh.length) : (this._currentPage = nextPage, 0);
+    }
+    _buildTargetListMap(doc) {
+      let targetLists = [
+        ...document.querySelectorAll("ul.media-list")
+      ].filter(($list) => $list.querySelector("li.listing")), sourceLists = [
+        ...doc.querySelectorAll("ul.media-list")
+      ].filter(($list) => $list.querySelector("li.listing")), map = /* @__PURE__ */ new Map(), targetForHeading = (key) => targetLists.find(($list) => $list.closest(".panel-main")?.querySelector(".panel-heading")?.textContent?.replace(/\s+/g, " ")?.trim().toLowerCase()?.includes(key));
+      return sourceLists.forEach(($sourceList, index) => {
+        let first = $sourceList.querySelector("li.listing"), key = first ? columnKeyForNode(first) : "", target = (key ? targetForHeading(key) : null) ?? targetLists[Math.min(index, targetLists.length - 1)] ?? targetLists.at(-1) ?? document.querySelector("ul.media-list");
+        target && map.set($sourceList, target);
+      }), map;
+    }
+    _enhanceAppendedTimes($nodes) {
+      try {
+        let $ = pageWindow.$;
+        if (typeof $ != "function") return;
+        let $wrapped = $($nodes);
+        typeof pageWindow.Core?.addTimeago == "function" ? pageWindow.Core.addTimeago($wrapped) : $wrapped.find("time.timeago").timeago?.();
+      } catch (error) {
+        console.warn("[BCP] appended timeago failed", error);
+      }
+    }
+    _bindItemPopovers($nodes) {
+      try {
+        let $ = pageWindow.$;
+        if (typeof $?._data != "function") return;
+        let $items = $nodes.flatMap(
+          ($node) => [...$node.querySelectorAll(".item:not(.spacer)")]
+        );
+        if (!$items.length) return;
+        let $template = [...document.querySelectorAll("li.listing .item")].find(($item) => $._data($item, "events")?.mouseover), events = $template ? $._data($template, "events") : null;
+        if (!events) return;
+        $items.forEach(($item) => {
+          $._data($item, "events")?.mouseover || (events.mouseover?.forEach((entry) => {
+            $($item).mouseenter(entry.handler);
+          }), events.mouseout?.forEach((entry) => {
+            $($item).mouseleave(entry.handler);
+          }));
+        });
+      } catch (error) {
+        console.warn("[BCP] appended item popover bind failed", error);
+      }
+    }
+    _bindSiteListingViews($nodes) {
+      try {
+        let ViewCtor = (pageWindow.app?.initialChildren ?? []).find(
+          (entry) => typeof entry?.getId == "function" && entry?.constructor?.prototype?.events
+        )?.constructor;
+        if (typeof ViewCtor != "function") return;
+        $nodes.forEach(($node) => {
+          try {
+            new ViewCtor({ el: $node });
+          } catch (error) {
+            console.warn("[BCP] site listing view bind failed", error);
+          }
+        });
+      } catch (error) {
+        console.warn("[BCP] site listing view lookup failed", error);
+      }
+    }
+  };
+
   // src/utils/whenPageReady.js
   function whenPageReady(callback) {
     let run = () => requestAnimationFrame(() => requestAnimationFrame(callback));
     document.readyState === "complete" ? run() : window.addEventListener("load", run, { once: !0 });
   }
+
+  // src/features/UI/hiddenListingsIndicator/const.js
+  var hiddenIndicatorFilters = [
+    {
+      key: "mp_listings",
+      label: "Marketplace",
+      iconSrc: marketplaceSiteIcon
+    },
+    {
+      key: "strange_unusuals",
+      label: "Strange unusuals",
+      iconClass: "fa fa-tachometer"
+    },
+    {
+      key: "spells",
+      label: "Spells",
+      iconClass: "fa fa-flask"
+    },
+    {
+      key: "blocked_users",
+      label: "Blocked",
+      iconClass: "fa fa-user-times"
+    }
+  ], withHiddenIndicatorDefault = (withPanel) => withPanel;
+
+  // src/features/UI/hiddenListingsIndicator/index.js
+  var HiddenListingsIndicator = class {
+    constructor({ filters = hiddenIndicatorFilters } = {}) {
+      this.rows = /* @__PURE__ */ new Map(), this._checkTimer = null;
+      let $rail = document.createElement("div");
+      $rail.className = "bcp-hidden-listings hidden", $rail.setAttribute("aria-label", "Hidden listings"), filters.forEach((filter) => {
+        let $row = document.createElement("div");
+        $row.className = "bcp-hidden-listings-row hidden", $row.title = `${filter.label} listings hidden`;
+        let $icon = document.createElement(filter.iconSrc ? "img" : "i");
+        $icon.className = "bcp-hidden-listings-icon", filter.iconSrc ? ($icon.src = filter.iconSrc, $icon.alt = "", $icon.setAttribute("aria-hidden", "true")) : ($icon.classList.add(...filter.iconClass.split(" ")), $icon.setAttribute("aria-hidden", "true"));
+        let $count = document.createElement("span");
+        $count.className = "bcp-hidden-listings-count", $count.textContent = "0", $row.append($icon, $count), $rail.append($row), this.rows.set(filter.key, { $row, $count });
+      }), this.$e = $rail, document.body.append($rail), this._onScroll = () => {
+        this._checkTimer || (this._checkTimer = setTimeout(() => {
+          this._checkTimer = null, this.updateVisibility();
+        }, 60));
+      }, window.addEventListener("scroll", this._onScroll, { passive: !0 }), window.addEventListener("resize", this._onScroll, { passive: !0 });
+    }
+    setState(filterKey, active, count) {
+      let row = this.rows.get(filterKey);
+      row && (row.$count.textContent = String(count), row.$row.classList.toggle("hidden", !active || count <= 0));
+    }
+    updateVisibility() {
+      let $panel = document.querySelector(".listings-control"), panelGone = !$panel || $panel.getBoundingClientRect().bottom <= 0, hasRows = [...this.rows.values()].some(
+        ({ $row }) => !$row.classList.contains("hidden")
+      ), show = panelGone && hasRows;
+      if (this.$e.classList.toggle("hidden", !show), !show) return;
+      let $panels = [
+        ...document.querySelectorAll("ul.media-list")
+      ].flatMap(($list) => {
+        let $panel2 = $list.closest(".panel");
+        return $panel2 ? [$panel2] : [];
+      });
+      if ($panels.length) {
+        let rightEdge = Math.max(
+          ...$panels.map(
+            ($panel2) => $panel2.getBoundingClientRect().right
+          )
+        ), space = document.documentElement.clientWidth - rightEdge - 10;
+        if (space < this.$e.offsetWidth) {
+          this.$e.classList.add("hidden");
+          return;
+        }
+        this.$e.style.left = "", this.$e.style.right = `${space - this.$e.offsetWidth}px`;
+      }
+    }
+  };
 
   // src/features/UI/components/ToggleControlButton/index.js
   var ToggleControlButton = class {
@@ -4314,14 +5214,15 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       onToggleCollapsed = () => !1,
       $anchor = null,
       withPanel = !0,
+      withHiddenIndicator = withHiddenIndicatorDefault(withPanel),
       withToggler = !1
     } = {}) {
-      this.buttons = buttons, this.toggleButtons = /* @__PURE__ */ new Map(), this.getState = getState, this.getCount = getCount, this.onToggle = onToggle, this.getCollapsed = getCollapsed, this.onToggleCollapsed = onToggleCollapsed, this.$anchor = $anchor ?? document.querySelector(panelAnchorSelector), this.withPanel = withPanel, this.withToggler = withToggler, this._create();
+      this.buttons = buttons, this.toggleButtons = /* @__PURE__ */ new Map(), this.getState = getState, this.getCount = getCount, this.onToggle = onToggle, this.getCollapsed = getCollapsed, this.onToggleCollapsed = onToggleCollapsed, this.$anchor = $anchor ?? document.querySelector(panelAnchorSelector), this.withPanel = withPanel, this.withHiddenIndicator = withHiddenIndicator, this.withToggler = withToggler, this._create();
     }
     _create() {
       if (!this.$anchor) return;
       let $host = this.withPanel ? this._createPanelHost() : document.createElement("div"), $buttonsTarget = $host.querySelector(".panel-body") ?? $host;
-      this.$controls = this._createControls(), $buttonsTarget.append(this.$controls), this.$anchor.after($host), this.withToggler && this._renderToggler();
+      this.indicator = this.withHiddenIndicator && document.body ? new HiddenListingsIndicator() : null, this.$controls = this._createControls(), $buttonsTarget.append(this.$controls), this.$anchor.after($host), this.indicator?.updateVisibility(), this.withToggler && this._renderToggler();
     }
     _createPanelHost() {
       let $row = document.createElement("div");
@@ -4337,14 +5238,18 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           count: this.getCount(filter),
           onClick: () => this.onToggle(filter)
         });
-        this.toggleButtons.set(filter.key, button), $container.append(button.$e);
+        this.indicator?.setState(
+          filter.key,
+          this.getState(filter),
+          this.getCount(filter)
+        ), this.toggleButtons.set(filter.key, button), $container.append(button.$e);
       }), $container;
     }
     /**
      * External settings change: the BPC+ modal updates the same filter.
      */
     setState(filterKey, active, count) {
-      this.toggleButtons.get(filterKey)?.setState(active, count);
+      this.toggleButtons.get(filterKey)?.setState(active, count), this.indicator?.setState(filterKey, active, count), this.indicator?.updateVisibility();
     }
     /**
      * Small button on the far side of the heading row (stats page):
@@ -4414,6 +5319,16 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     /**
      * How many listings of the page a toggle hides (0 for toggles that hide nothing).
      */
+    addListings(listingViews = []) {
+      listingViews.length && (this.listings.push(...listingViews), this.filters.forEach((filter) => {
+        if (filter.isGlobal || !this.isEnabled(filter)) return;
+        (filter.appliesTo ? listingViews.filter(filter.appliesTo) : listingViews).forEach((listing) => filter.apply(listing, !0)), filter.appliesTo && this.ui.setState(
+          filter.key,
+          this.isEnabled(filter),
+          this.countHiddenListings(filter)
+        );
+      }));
+    }
     countHiddenListings(filter) {
       return filter.appliesTo ? this._getTargets(filter).length : 0;
     }
@@ -4974,8 +5889,8 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       if (!badge) return;
       let $name = this.$e.querySelector(".listing-title h5");
       if (!$name) return;
-      let $icon = document.createElement("i");
-      $icon.className = `${badge.iconClass} bcp-listing-type-icon`, $icon.title = `${badge.label} listing`, $name.append(" ", $icon);
+      let $icon = document.createElement(badge.iconSrc ? "img" : "i");
+      $icon.className = "bcp-listing-type-icon", badge.iconSrc ? ($icon.src = badge.iconSrc, $icon.alt = badge.label) : $icon.classList.add(...badge.iconClass.split(" ")), $icon.title = `${badge.label} listing`, $name.append(" ", $icon);
     }
     /**
      * Strange parts have their own prices in the item data. A compact orange
@@ -5164,6 +6079,10 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     constructor(listings = Store.listings) {
       this.listings = listings.map((listing) => new ListingUI(listing)), this._markDeviantItems();
     }
+    addListings(entities = []) {
+      let views = entities.map((listing) => new ListingUI(listing));
+      return Store.listings.push(...entities), this.listings.push(...views), this._markDeviantItems(), views;
+    }
     /**
      * The item of the first listing is the main one of the page, so listings of
      * the same item stay quiet and the deviant ones are highlighted.
@@ -5250,11 +6169,15 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   var classifiedsPage_default = {
     init() {
       injectClassifiedsStyles(), new EntitiesController();
-      let pageControl = new PageControl(), { listings } = new ListingsController(Store.listings);
-      new ListingsControl({
+      let pageControl = new PageControl(), listingsController = new ListingsController(Store.listings), { listings } = listingsController, listingsControl = new ListingsControl({
         listings,
         onAutoscroll: () => pageControl.scrollToListings()
       });
+      new InfiniteScroll({
+        listingsController,
+        listingsControl,
+        pageControl
+      }).init();
     }
   };
 
@@ -5562,8 +6485,8 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   // src/utils/closeOnOutsideClick.js
   function closeOnOutsideClick($container, {
     toggleSelector = null,
-    hiddenClass = "hidden",
-    onClose = () => $container.classList.add(hiddenClass)
+    hiddenClass: hiddenClass2 = "hidden",
+    onClose = () => $container.classList.add(hiddenClass2)
   } = {}) {
     let handleClick = (event) => {
       let $target = event.target;
@@ -5576,13 +6499,13 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   var hiddenDefaultClass = "bcp-effects-default-hidden", createElement3 = (tag, className = "", text = "") => {
     let $element = document.createElement(tag);
     return className && ($element.className = className), text && ($element.textContent = text), $element;
-  }, isEnabled = () => !!gmStorage_default.get(effectsPickerKey, effectsPickerDefault), pathParts = (href) => new URL(href, window.location.origin).pathname.split("/").filter(Boolean), effectIdFromHref = (href) => {
+  }, isEnabled2 = () => !!gmStorage_default.get(effectsPickerKey, effectsPickerDefault), pathParts = (href) => new URL(href, window.location.origin).pathname.split("/").filter(Boolean), effectIdFromHref = (href) => {
     let parts = pathParts(href);
     return parts.length >= 6 && /^\d+$/.test(parts[5]) ? parts[5] : "";
   }, qualityRank = (quality) => {
     let index = qualityOrder.indexOf(quality);
     return index === -1 ? qualityOrder.length : index;
-  }, requestWithGm2 = (url) => new Promise((resolve, reject) => {
+  }, requestWithGm3 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -5598,9 +6521,9 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ontimeout: () => reject(new Error("Request timed out"))
     });
   }), requestPageText = async (url) => {
-    let pageWindow2 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
+    let pageWindow5 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
     try {
-      let response2 = await pageWindow2.fetch(url, {
+      let response2 = await pageWindow5.fetch(url, {
         credentials: "same-origin"
       });
       if (response2.ok) return response2.text();
@@ -5608,7 +6531,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     if (typeof GM_xmlhttpRequest == "function")
       try {
-        return await requestWithGm2(url);
+        return await requestWithGm3(url);
       } catch {
       }
     let response = await fetch(url, { credentials: "include" });
@@ -5635,7 +6558,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       injectEffectsPickerStyles(), window.addEventListener(settingsChangedEvent, this._handleSettings), this._apply();
     }
     _apply() {
-      isEnabled() ? this._mount() : this._unmount();
+      isEnabled2() ? this._mount() : this._unmount();
     }
     _mount() {
       if (this.$picker) return;
@@ -6653,42 +7576,6 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       metal: Number((nextHundredths / 100).toFixed(2))
     };
   };
-
-  // src/utils/requestText.js
-  var requestWithGm3 = (url) => new Promise((resolve, reject) => {
-    GM_xmlhttpRequest({
-      method: "GET",
-      url,
-      timeout: 8e3,
-      onload: (response) => {
-        if (response.status < 200 || response.status >= 300) {
-          reject(new Error(`HTTP ${response.status}`));
-          return;
-        }
-        resolve(response.responseText ?? "");
-      },
-      onerror: () => reject(new Error("Request failed")),
-      ontimeout: () => reject(new Error("Request timed out"))
-    });
-  });
-  async function requestText2(url) {
-    let pageWindow2 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
-    try {
-      let response2 = await pageWindow2.fetch(url, {
-        credentials: "same-origin"
-      });
-      if (response2.ok) return response2.text();
-    } catch {
-    }
-    if (typeof GM_xmlhttpRequest == "function")
-      try {
-        return await requestWithGm3(url);
-      } catch {
-      }
-    let response = await fetch(url, { credentials: "include" });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.text();
-  }
 
   // src/utils/tradeLink.js
   var tradeLinkStorageKey2 = "tradelink", isTradeLink = (value) => /^https?:\/\/steamcommunity\.com\/tradeoffer\/new\//i.test(
@@ -8298,6 +9185,204 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
+  // src/features/AdvancedSearchNumeric/currencyPrice.js
+  var numberPattern = String.raw`(?:\d+(?:\.\d+)?|\.\d+)`, unitPattern = String.raw`(?:keys?|k|refined|refs?|r)`, tokenPattern = new RegExp(
+    `(${numberPattern})\\s*(${unitPattern})?`,
+    "gi"
+  ), unitKind = (unit) => {
+    if (!unit) return null;
+    let value = unit.toLowerCase();
+    return value === "k" || value.startsWith("key") ? "keys" : value === "r" || value.startsWith("ref") ? "refined" : null;
+  }, parseCurrencyAmount = (value) => {
+    let raw = String(value ?? "").trim();
+    if (!raw || /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$/.test(raw.replace(/,/g, "")))
+      return null;
+    let cleaned = raw.replace(/,/g, " ").replace(/\s+/g, " ").trim(), tokens = [...cleaned.matchAll(tokenPattern)];
+    if (!tokens.length) return null;
+    let cursor = 0, keys = 0, refined = 0, bare = 0, hasUnit = !1;
+    for (let match of tokens) {
+      if (cleaned.slice(cursor, match.index).trim()) return null;
+      let amount = Number(match[1]);
+      if (!Number.isFinite(amount) || amount < 0) return null;
+      let kind = unitKind(match[2]);
+      kind === "keys" ? (keys += amount, hasUnit = !0) : kind === "refined" ? (refined += amount, hasUnit = !0) : bare += amount, cursor = match.index + match[0].length;
+    }
+    return cleaned.slice(cursor).trim() || !hasUnit ? null : { keys, refined: refined + bare };
+  }, formatRefined = (value) => {
+    if (!Number.isFinite(value) || value < 0) return null;
+    let rounded = Math.round(value * 100) / 100;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(".", ".");
+  }, currencyToRefined = (value, keyRate) => {
+    let parsed = parseCurrencyAmount(value);
+    if (!parsed || parsed.keys > 0 && (!Number.isFinite(keyRate) || keyRate <= 0))
+      return null;
+    let total = parsed.keys * (Number(keyRate) || 0) + parsed.refined, formatted = formatRefined(total);
+    return formatted == null ? null : { ...parsed, total, formatted };
+  }, extractKeyRate = (payload) => {
+    let results = Array.isArray(payload?.results) ? payload.results : [], match = `${(results.find(
+      (entry) => entry?.type === 3 && entry?.currency === "keys"
+    ) ?? results[0])?.string ?? ""}`.match(/([\d.,]+)\s*ref/i);
+    if (!match) return 0;
+    let rate = Number(match[1].replace(",", "."));
+    return Number.isFinite(rate) && rate > 0 ? rate : 0;
+  };
+
+  // src/features/AdvancedSearchNumeric/index.js
+  var pageWindow2 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, targetPathPattern = /^\/(?:classifieds|premium)(?:\/|$)/, inputSelector = '#panel-numeric input[data-key="low"], #panel-numeric input[data-key="high"]', hintClass = "bcp-currency-hint", createChangeEvent = () => {
+    let EventCtor = typeof pageWindow2.Event == "function" ? pageWindow2.Event : Event;
+    return new EventCtor("change", { bubbles: !0 });
+  }, isPriceField = ($input) => {
+    let model = pageWindow2.itemFilterModal?.model;
+    return (typeof model?.get == "function" ? model.get("numeric") : model?.attributes?.numeric) === "price" ? !0 : $input.closest("#panel-numeric")?.querySelector('select[data-key="numeric"]')?.value === "price";
+  }, AdvancedSearchNumeric = class {
+    constructor() {
+      this._keyRate = 0, this._keyRatePromise = null, this._confirming = !1, this._allowConfirm = !1, this._observer = null, this._scheduled = !1;
+    }
+    init() {
+      targetPathPattern.test(pageWindow2.location.pathname) && (injectAdvancedSearchNumericStyles(), document.addEventListener(
+        "click",
+        (event) => this._handleConfirmClick(event),
+        !0
+      ), document.addEventListener("shown.bs.modal", () => this._schedule()), document.addEventListener("input", (event) => {
+        event.target?.matches?.(inputSelector) && (this._enhanceInput(event.target), this._preview(event.target));
+      }), document.addEventListener("change", (event) => {
+        event.target?.matches?.(inputSelector) && (this._enhanceInput(event.target), this._convert(event.target));
+      }), document.addEventListener("focusout", (event) => {
+        event.target?.matches?.(inputSelector) && (this._enhanceInput(event.target), this._convert(event.target));
+      }), this._observer = new MutationObserver(() => this._schedule()), this._observer.observe(document.body, {
+        childList: !0,
+        subtree: !0
+      }), this._enhance());
+    }
+    _schedule() {
+      this._scheduled || (this._scheduled = !0, setTimeout(() => {
+        this._scheduled = !1, this._enhance();
+      }, 80));
+    }
+    _enhance() {
+      document.querySelectorAll(inputSelector).forEach(($input) => this._enhanceInput($input));
+    }
+    _enhanceInput($input) {
+      if (!$input || this._hintElement($input)) return;
+      let $hint = document.createElement("span");
+      $hint.className = hintClass, $hint.dataset.forKey = $input.dataset.key, $hint.setAttribute("role", "status"), $hint.hidden = !0, $input.after($hint), $input.title = 'Price accepts refined amounts or currency like "1k 10r".';
+    }
+    _hintElement($input) {
+      return $input.closest("#panel-numeric")?.querySelector(
+        `.${hintClass}[data-for-key="${$input.dataset.key}"]`
+      );
+    }
+    _hint($input) {
+      let $hint = this._hintElement($input);
+      return $hint || (this._enhanceInput($input), $hint = this._hintElement($input)), $hint;
+    }
+    _setHint($input, text) {
+      let $hint = this._hint($input);
+      $hint && ($hint.textContent = text, $hint.hidden = !text);
+    }
+    async _getKeyRate() {
+      return this._keyRate > 0 ? this._keyRate : (this._keyRatePromise || (this._keyRatePromise = (async () => {
+        let url = `/search?text=${encodeURIComponent("convert 1 key")}`, responseText = await requestText2(url), payload;
+        try {
+          payload = JSON.parse(responseText);
+        } catch {
+          throw new Error("the conversion endpoint returned an invalid response");
+        }
+        let rate = extractKeyRate(payload);
+        if (!rate) throw new Error("the key rate could not be read");
+        return this._keyRate = rate, rate;
+      })().finally(() => {
+        this._keyRatePromise = null;
+      })), this._keyRatePromise);
+    }
+    async _preview($input) {
+      if (!isPriceField($input)) {
+        this._setHint($input, "");
+        return;
+      }
+      let parsed = parseCurrencyAmount($input.value);
+      if (!parsed) {
+        this._setHint($input, "");
+        return;
+      }
+      if (parsed.keys <= 0) {
+        let converted = currencyToRefined($input.value, 0);
+        this._setHint(
+          $input,
+          converted ? `= ${converted.formatted} ref` : ""
+        );
+        return;
+      }
+      if (this._keyRate > 0) {
+        let converted = currencyToRefined($input.value, this._keyRate);
+        this._setHint(
+          $input,
+          converted ? `= ${converted.formatted} ref` : ""
+        );
+        return;
+      }
+      this._setHint($input, "Converting\u2026");
+      try {
+        let rate = await this._getKeyRate(), converted = currencyToRefined($input.value, rate);
+        document.contains($input) && this._setHint(
+          $input,
+          converted ? `= ${converted.formatted} ref` : ""
+        );
+      } catch {
+        document.contains($input) && this._setHint($input, "Could not read the key rate.");
+      }
+    }
+    async _convert($input) {
+      if (!$input || !isPriceField($input) || $input.dataset.bcpCurrencyConverting) return !1;
+      let parsed = parseCurrencyAmount($input.value);
+      if (!parsed) return !1;
+      $input.dataset.bcpCurrencyConverting = "true";
+      try {
+        let rate = this._keyRate;
+        parsed.keys > 0 && rate <= 0 && (rate = await this._getKeyRate());
+        let converted = currencyToRefined($input.value, rate);
+        return converted ? ($input.value = converted.formatted, $input.dispatchEvent(createChangeEvent()), this._setHint($input, ""), !0) : (this._setHint($input, "Could not convert that amount."), !1);
+      } catch (error) {
+        return console.error("[BCP] numeric currency conversion failed", error), this._setHint($input, "Could not read the key rate."), !1;
+      } finally {
+        delete $input.dataset.bcpCurrencyConverting;
+      }
+    }
+    _handleConfirmClick(event) {
+      if (!event.target?.closest?.("#confirm-item-filter-modal") || this._allowConfirm) return;
+      let $inputs = [...document.querySelectorAll(inputSelector)].filter(
+        ($input) => isPriceField($input) && parseCurrencyAmount($input.value)
+      );
+      !$inputs.length || this._confirming || (event.preventDefault(), event.stopImmediatePropagation(), this._setConfirmBusy(!0), console.debug("[BCP] numeric currency applying"), this._confirmWithConversion($inputs));
+    }
+    _setConfirmBusy(busy) {
+      let $confirm = document.querySelector("#confirm-item-filter-modal");
+      if ($confirm) {
+        if (busy) {
+          $confirm.dataset.bcpNumericOriginalText || ($confirm.dataset.bcpNumericOriginalText = $confirm.textContent || "Confirm"), $confirm.textContent = "Applying\u2026", $confirm.classList.add("disabled");
+          return;
+        }
+        $confirm.dataset.bcpNumericOriginalText && ($confirm.textContent = $confirm.dataset.bcpNumericOriginalText, delete $confirm.dataset.bcpNumericOriginalText), $confirm.classList.remove("disabled");
+      }
+    }
+    async _confirmWithConversion($inputs) {
+      if (!this._confirming) {
+        this._confirming = !0;
+        try {
+          for (let $input of $inputs)
+            document.contains($input) && await this._convert($input);
+          let $confirm = document.querySelector(
+            "#confirm-item-filter-modal"
+          );
+          if (!$confirm) return;
+          console.debug("[BCP] numeric currency submit"), this._allowConfirm = !0, $confirm.click(), this._allowConfirm = !1;
+        } finally {
+          this._confirming = !1, this._setConfirmBusy(!1);
+        }
+      }
+    }
+  };
+
   // src/features/ClassifiedsParticlePicker/urlSelection.js
   var particleIdsFromSearch = (search) => {
     let params = new URLSearchParams(search ?? "");
@@ -8315,10 +9400,10 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   };
 
   // src/features/ClassifiedsParticlePicker/index.js
-  var pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, createChangeEvent = () => {
-    let EventCtor = typeof pageWindow.Event == "function" ? pageWindow.Event : Event;
+  var pageWindow3 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, createChangeEvent2 = () => {
+    let EventCtor = typeof pageWindow3.Event == "function" ? pageWindow3.Event : Event;
     return new EventCtor("change", { bubbles: !0 });
-  }, isEnabled2 = () => normalizeClassifiedsParticlePicker(
+  }, isEnabled3 = () => normalizeClassifiedsParticlePicker(
     gmStorage_default.get(
       classifiedsParticlePickerKey,
       classifiedsParticlePickerDefault
@@ -8326,7 +9411,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   ), generationsKey = "bcp_classifieds_particle_generations", generationsDefault = !0, sortKey = "bcp_classifieds_particle_sort", sortDirectionKey = "bcp_classifieds_particle_sort_direction", sortIds = ["alphabet", "release"], sortDefaults = {
     alphabet: "asc",
     release: "desc"
-  }, kindKey = "bcp_classifieds_particle_kind", kindIds = ["hats", "both", "taunts"], kindDefault = "both", pinnedKey = "bcp_classifieds_particle_pinned_generations", weaponEffectIds = /* @__PURE__ */ new Set(["701", "702", "703", "704"]), targetPathPattern = /^\/(?:classifieds|premium)(?:\/|$)/, panelId2 = "panel-particle", listSelector = '.btn-list[data-key="particle"]', pickerClass = "bcp-modal-effects-picker", createElement6 = (tag, className = "", text = "") => {
+  }, kindKey = "bcp_classifieds_particle_kind", kindIds = ["hats", "both", "taunts"], kindDefault = "both", pinnedKey = "bcp_classifieds_particle_pinned_generations", weaponEffectIds = /* @__PURE__ */ new Set(["701", "702", "703", "704"]), targetPathPattern2 = /^\/(?:classifieds|premium)(?:\/|$)/, panelId2 = "panel-particle", listSelector = '.btn-list[data-key="particle"]', pickerClass = "bcp-modal-effects-picker", createElement6 = (tag, className = "", text = "") => {
     let $element = document.createElement(tag);
     return className && ($element.className = className), text && ($element.textContent = text), $element;
   }, normalizeSort = (sort) => sortIds.includes(sort) ? sort : "alphabet", normalizeDirections = (directions) => {
@@ -8361,7 +9446,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       this.$picker = null, this.unknownParticleIds = /* @__PURE__ */ new Set(), this._observer = null, this._scheduled = !1, this._pickerState = { search: "", scrollTop: 0 }, this._modalScrollTop = 0, this._selectionDirty = !1, this._selectedIds = [], this._confirming = !1, this._allowConfirm = !1, this._confirmHooked = !1, this._currentModal = null, this._initialCheckedIds = [], this._initialSelectionCaptured = !1;
     }
     init() {
-      targetPathPattern.test(pageWindow.location.pathname) && (injectEffectsPickerStyles(), injectClassifiedsParticlePickerStyles(), window.addEventListener(settingsChangedEvent, (event) => {
+      targetPathPattern2.test(pageWindow3.location.pathname) && (injectEffectsPickerStyles(), injectClassifiedsParticlePickerStyles(), window.addEventListener(settingsChangedEvent, (event) => {
         let { key, value } = event.detail ?? {};
         key === classifiedsParticlePickerKey && this._apply(!!value);
       }), document.addEventListener("shown.bs.modal", (event) => {
@@ -8375,7 +9460,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         subtree: !0
       }), this._apply());
     }
-    _apply(enabled = isEnabled2()) {
+    _apply(enabled = isEnabled3()) {
       enabled ? this._enhance(!0) : this._disable();
     }
     _disable() {
@@ -8396,7 +9481,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       }, 50));
     }
     _enhance(force = !1) {
-      if (!isEnabled2()) {
+      if (!isEnabled3()) {
         this._disable();
         return;
       }
@@ -8443,7 +9528,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       }), this._initialSelectionCaptured || (this._initialSelectionCaptured = !0, this._initialCheckedIds = entries.filter((entry) => entry.$input.checked).map((entry) => entry.id)), entries;
     }
     _applySelection(entries) {
-      let modelValue = pageWindow.itemFilterModal?.model?.attributes?.particle, modelIds = particleIdsFromValue(modelValue), urlIds = particleIdsFromSearch(pageWindow.location.search), ids = this._selectionDirty ? modelIds : urlIds ?? modelIds;
+      let modelValue = pageWindow3.itemFilterModal?.model?.attributes?.particle, modelIds = particleIdsFromValue(modelValue), urlIds = particleIdsFromSearch(pageWindow3.location.search), ids = this._selectionDirty ? modelIds : urlIds ?? modelIds;
       if (!ids) {
         this.unknownParticleIds = /* @__PURE__ */ new Set(), entries.forEach((entry) => {
           entry.selected = !1, entry.$input.checked = !1, entry.$label.classList.remove("active");
@@ -8463,7 +9548,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       this.unknownParticleIds.forEach((id) => {
         selected.includes(id) || selected.push(id);
       }), this._selectedIds = [...selected];
-      let model = pageWindow.itemFilterModal?.model;
+      let model = pageWindow3.itemFilterModal?.model;
       model && (typeof model.set == "function" ? model.set("particle", selected, { silent: !0 }) : model.attributes && (model.attributes.particle = selected));
     }
     _handleConfirmClick(event) {
@@ -8496,7 +9581,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
             );
           }
           try {
-            let model = pageWindow.itemFilterModal?.model;
+            let model = pageWindow3.itemFilterModal?.model;
             model && typeof model.set == "function" && model.set("particle", [...this._selectedIds], {
               silent: !0
             });
@@ -8519,7 +9604,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       }
     }
     async _syncDefaultInputs() {
-      let desired = [...this._selectedIds ?? []], desiredSet = new Set(desired), model = pageWindow.itemFilterModal?.model, current = particleIdsFromValue(model?.attributes?.particle) ?? [], $inputs = [
+      let desired = [...this._selectedIds ?? []], desiredSet = new Set(desired), model = pageWindow3.itemFilterModal?.model, current = particleIdsFromValue(model?.attributes?.particle) ?? [], $inputs = [
         ...document.querySelectorAll(
           'input.filter-multi[data-key="particle"]'
         )
@@ -8539,7 +9624,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           `input.filter-multi[data-key="particle"][value="${id}"]`
         );
         if (!input) return;
-        input.checked = !0, input.dispatchEvent(createChangeEvent()), await sleep(0);
+        input.checked = !0, input.dispatchEvent(createChangeEvent2()), await sleep(0);
         return;
       }
       let checked = $inputs.filter((input) => input.checked).map((input) => input.value), ids = /* @__PURE__ */ new Set([
@@ -8552,7 +9637,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         let input = document.querySelector(
           `input.filter-multi[data-key="particle"][value="${id}"]`
         );
-        input && (input.checked = desiredSet.has(id), input.dispatchEvent(createChangeEvent()), await sleep(0));
+        input && (input.checked = desiredSet.has(id), input.dispatchEvent(createChangeEvent2()), await sleep(0));
       }
     }
     _buildPicker(entries, $list) {
@@ -8570,7 +9655,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
             <div class="bcp-effects-toolbar">
                 <div class="input-group input-group-sm bcp-effects-search">
                     <span class="input-group-addon"><i class="fa fa-search"></i></span>
-                    <input type="search" class="form-control" placeholder="Search particles or generation..." aria-label="Search particles or generations">
+                    <input type="search" class="form-control" placeholder="Search particles..." aria-label="Search particles">
                 </div>
                 <div class="btn-group btn-group-sm bcp-effects-kind" role="group" aria-label="Particle type">
                     <button type="button" class="btn btn-default" data-kind="hats">Hats</button>
@@ -8818,7 +9903,241 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
+  // src/features/SearchPresets/presets.js
+  var volatileKeys = /* @__PURE__ */ new Set(["steamid", "particle_name", "_"]), cleanPath = (path) => {
+    let value = String(path ?? "").split(/[?#]/)[0].trim();
+    return value.startsWith("/") ? value : "";
+  }, cleanName = (name) => String(name ?? "").replace(/\s+/g, " ").trim(), particleValue = (values) => {
+    let ids = [];
+    return values.flatMap((value) => String(value ?? "").split(",")).map((value) => value.trim()).filter((value) => value && value !== "-1").forEach((id) => {
+      ids.includes(id) || ids.push(id);
+    }), ids.join(",");
+  }, normalizePresets = (value) => {
+    if (!Array.isArray(value)) return [];
+    let presets = [], seen = /* @__PURE__ */ new Set();
+    return value.forEach((entry) => {
+      if (!entry || typeof entry != "object") return;
+      let name = cleanName(entry.name), path = cleanPath(entry.path), query = queryFromSearch(entry.query);
+      if (!name || !path) return;
+      let key = `${path}?${query}`;
+      seen.has(key) || (seen.add(key), presets.push({
+        id: String(entry.id || `${path}-${query}-${name}`),
+        name,
+        path,
+        query,
+        createdAt: Number(entry.createdAt) || 0,
+        updatedAt: Number(entry.updatedAt) || Number(entry.createdAt) || 0
+      }));
+    }), presets.slice(0, 50);
+  }, queryFromSearch = (search) => {
+    let source = String(search ?? ""), params = new URLSearchParams(
+      source.startsWith("?") ? source.slice(1) : source
+    ), particle = particleValue([
+      ...params.getAll("particle"),
+      ...params.getAll("particle[]")
+    ]), out = new URLSearchParams(), seenParticle = { done: !1 };
+    return params.forEach((value, key) => {
+      if (!(volatileKeys.has(key) || key.startsWith("bcp_"))) {
+        if (key === "particle" || key === "particle[]") {
+          if (seenParticle.done) return;
+          seenParticle.done = !0, particle && out.set("particle", particle);
+          return;
+        }
+        value !== "" && out.append(key, value);
+      }
+    }), out.toString();
+  }, queryFromValues = (values) => {
+    let out = new URLSearchParams();
+    return !values || typeof values != "object" ? "" : (Object.entries(values).forEach(([key, rawValue]) => {
+      if (volatileKeys.has(key) || key.startsWith("bcp_")) return;
+      let value = rawValue;
+      value === !0 ? value = "1" : value === !1 ? value = "0" : Array.isArray(value) && (value = value.join(",")), !(key === "particle" && (value = particleValue([value]), !value)) && (key === "low" && values.comparison !== "range" || value == null || value === "" || out.set(key, String(value)));
+    }), values.comparison !== "range" && values.low != null && values.low !== "" && (out.set("value", String(values.low)), out.delete("low")), out.toString());
+  }, createPreset = (name, path, query, options = {}) => {
+    let now = Number(options.now) || Date.now(), cleanQuery = queryFromSearch(query);
+    return {
+      id: String(options.id || "") || `${now.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      name: cleanName(name),
+      path: cleanPath(path),
+      query: cleanQuery,
+      createdAt: now,
+      updatedAt: now
+    };
+  }, upsertPreset = (presets, preset) => {
+    let next = normalizePresets(presets).filter(
+      (entry) => entry.path !== preset.path || entry.query !== preset.query
+    );
+    return [{ ...preset }, ...next].slice(0, 50);
+  }, removePreset = (presets, id) => normalizePresets(presets).filter((entry) => entry.id !== id), presetUrl = (preset) => preset.query ? `${preset.path}?${preset.query}` : preset.path, isPresetActive = (preset, path, search) => preset.path === cleanPath(path) && preset.query === queryFromSearch(search), suggestedPresetName = (presets, path = "") => `${path.startsWith("/premium") ? "Premium" : "Classifieds"} preset ${normalizePresets(presets).length + 1}`;
+
+  // src/features/SearchPresets/index.js
+  var pageWindow4 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, targetPathPattern3 = /^\/(?:classifieds|premium)(?:\/|$)/, barClass2 = "bcp-search-presets", createElement7 = (tag, className = "", text = "") => {
+    let $element = document.createElement(tag);
+    return className && ($element.className = className), text && ($element.textContent = text), $element;
+  }, isEnabled4 = () => normalizeSearchPresetsEnabled(
+    gmStorage_default.get(
+      searchPresetsEnabledKey,
+      searchPresetsEnabledDefault
+    )
+  ), SearchPresets = class {
+    constructor() {
+      this._observer = null, this._scheduled = !1, this._signatures = /* @__PURE__ */ new Map();
+    }
+    init() {
+      targetPathPattern3.test(pageWindow4.location.pathname) && (injectSearchPresetsStyles(), window.addEventListener(settingsChangedEvent, (event) => {
+        let { key, value } = event.detail ?? {};
+        key === searchPresetsEnabledKey && this._apply(!!value);
+      }), document.addEventListener("shown.bs.modal", (event) => {
+        event.target?.querySelector?.("#panel-particle") && this._schedule();
+      }), this._observer = new MutationObserver(() => this._schedule()), this._observer.observe(document.body, {
+        childList: !0,
+        subtree: !0
+      }), this._apply());
+    }
+    _apply(enabled = isEnabled4()) {
+      document.body?.classList.toggle(
+        "bcp-search-presets-on",
+        enabled
+      ), document.querySelectorAll(`.${barClass2}`).forEach(($bar) => $bar.remove()), this._signatures.clear(), enabled && (this._enhancePage(), this._enhanceModal());
+    }
+    _schedule() {
+      this._scheduled || (this._scheduled = !0, setTimeout(() => {
+        this._scheduled = !1, isEnabled4() && (this._enhancePage(), this._enhanceModal());
+      }, 80));
+    }
+    _presets() {
+      return normalizePresets(gmStorage_default.get(searchPresetsKey, []));
+    }
+    _savePresets(presets) {
+      gmStorage_default.set(searchPresetsKey, presets), this._signatures.clear(), this._enhancePage(!0), this._enhanceModal(!0);
+    }
+    _currentPath() {
+      return pageWindow4.location.pathname;
+    }
+    _pageQuery() {
+      return queryFromSearch(pageWindow4.location.search);
+    }
+    _modalQuery() {
+      let model = pageWindow4.itemFilterModal?.model, values = typeof model?.toJSON == "function" ? model.toJSON() : model?.attributes;
+      return values ? queryFromValues(values) : this._domModalQuery(document);
+    }
+    _domModalQuery(root) {
+      let values = {}, add = (key, value) => {
+        !key || value === "" || (values[key] = Array.isArray(values[key]) && !Array.isArray(value) ? [...values[key], value] : value);
+      };
+      return root.querySelectorAll(
+        "#filter-panels input[data-key], #filter-panels select[data-key], #filter-panels textarea[data-key]"
+      ).forEach(($element) => {
+        let key = $element.dataset.key;
+        if (["particle_name"].includes(key)) return;
+        if ($element.type === "checkbox" || $element.type === "radio") {
+          if (!$element.checked) return;
+        } else if ($element.tagName === "SELECT" && $element.value === "none")
+          return;
+        let value = $element.value;
+        add(
+          key,
+          values[key] && !Array.isArray(values[key]) ? [values[key], value] : value
+        );
+      }), queryFromValues(values);
+    }
+    _applyPreset(preset) {
+      window.location.href = presetUrl(preset);
+    }
+    _signature(mode, presets) {
+      let query = mode === "modal" ? this._modalQuery() : this._pageQuery();
+      return JSON.stringify({ mode, query, presets });
+    }
+    _enhancePage(force = !1) {
+      if (!pageWindow4.location.pathname.startsWith("/classifieds")) return;
+      let $crumbs = document.querySelector("#search-crumbs"), $fallbackBody = this._findListingsControlBody();
+      if (!$crumbs && !$fallbackBody) return;
+      let signature = this._signature("page", this._presets()), $existing = document.querySelector(
+        `.${barClass2}.is-page`
+      );
+      if ($existing && !force && this._signatures.get("page") === signature)
+        return;
+      this._signatures.set("page", signature), $existing?.remove();
+      let $bar = this._buildBar("page");
+      $crumbs ? $crumbs.after($bar) : $fallbackBody.append($bar);
+    }
+    _findListingsControlBody() {
+      return [...document.querySelectorAll(".panel.panel-main")].find(
+        (entry) => entry.querySelector(".panel-heading")?.textContent?.replace(/\s+/g, " ")?.trim().startsWith("Listings control")
+      )?.querySelector(".panel-body") ?? null;
+    }
+    _enhanceModal(force = !1) {
+      let $panels = document.querySelector("#filter-panels");
+      if (!$panels || !($panels.closest(".modal-body") ?? $panels.parentElement)) return;
+      let signature = this._signature("modal", this._presets()), $existing = document.querySelector(
+        `.${barClass2}.is-modal`
+      );
+      $existing && !force && this._signatures.get("modal") === signature || (this._signatures.set("modal", signature), $existing?.remove(), $panels.before(this._buildBar("modal")));
+    }
+    _buildBar(mode) {
+      let presets = this._presets(), $bar = createElement7(
+        "div",
+        `${barClass2} ${mode === "modal" ? "is-modal" : "is-page"}`
+      ), $toolbar = createElement7("div", "bcp-presets-toolbar"), $label = createElement7(
+        "span",
+        "bcp-presets-label",
+        "Presets"
+      ), $input = document.createElement("input");
+      $input.type = "text", $input.className = "form-control input-sm bcp-presets-input", $input.placeholder = "Preset name", $input.setAttribute("aria-label", "Preset name"), $input.maxLength = 60;
+      let $save = createElement7(
+        "button",
+        "btn btn-primary btn-sm bcp-presets-save",
+        "Save current"
+      );
+      $save.type = "button", $save.title = mode === "modal" ? "Save the current Advanced Search selections" : "Save the current classifieds search URL";
+      let stop = (event) => {
+        event.preventDefault(), event.stopPropagation();
+      };
+      $save.addEventListener("click", (event) => {
+        stop(event);
+        let query = mode === "modal" ? this._modalQuery() : this._pageQuery(), name = $input.value.trim() || suggestedPresetName(presets, this._currentPath()), preset = createPreset(name, this._currentPath(), query);
+        this._savePresets(upsertPreset(presets, preset));
+      }), $input.addEventListener("click", stop), $input.addEventListener("keydown", (event) => {
+        event.stopPropagation(), event.key === "Enter" && (event.preventDefault(), $save.click());
+      }), $toolbar.append($label, $input, $save), $bar.append($toolbar);
+      let $list = createElement7("div", "bcp-presets-list");
+      presets.length || $list.append(
+        createElement7(
+          "span",
+          "bcp-presets-empty text-muted",
+          "No presets yet. Use Save current after choosing filters."
+        )
+      );
+      let currentPath = this._currentPath(), currentSearch = mode === "modal" ? `?${this._modalQuery()}` : pageWindow4.location.search;
+      return presets.forEach((preset) => {
+        let $group = createElement7(
+          "span",
+          "btn-group btn-group-xs bcp-preset-group"
+        ), $apply = createElement7(
+          "button",
+          `btn btn-default btn-xs bcp-preset-apply${isPresetActive(preset, currentPath, currentSearch) ? " is-active" : ""}`,
+          preset.name
+        );
+        $apply.type = "button", $apply.title = presetUrl(preset), $apply.addEventListener("click", (event) => {
+          stop(event), this._applyPreset(preset);
+        });
+        let $delete = createElement7(
+          "button",
+          "btn btn-default btn-xs bcp-preset-delete"
+        );
+        $delete.type = "button", $delete.title = `Delete preset ${preset.name}`, $delete.setAttribute(
+          "aria-label",
+          `Delete preset ${preset.name}`
+        ), $delete.append(createElement7("i", "fa fa-times")), $delete.addEventListener("click", (event) => {
+          stop(event), this._savePresets(removePreset(this._presets(), preset.id));
+        }), $group.append($apply, $delete), $list.append($group);
+      }), $bar.append($list), $bar;
+    }
+  };
+
   // src/index.js
   new Router();
+  new AdvancedSearchNumeric().init();
   new ClassifiedsParticlePicker().init();
+  new SearchPresets().init();
 })();
