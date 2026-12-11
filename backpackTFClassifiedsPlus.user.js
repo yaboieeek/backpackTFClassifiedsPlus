@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         backpackTFClassifieds+
 // @namespace    https://steamcommunity.com/profiles/76561198967088046
-// @version      2.8.1
+// @version      2.9.0
 // @description  adds classifieds, stats and navigation tools to backpack.tf
 // @author       eeek
 // @match        https://backpack.tf/*
@@ -16,6 +16,8 @@
 // @grant        unsafeWindow
 // @connect      stntrading.eu
 // @connect      backpack.tf
+// @connect      wiki.teamfortress.com
+// @connect      itempedia.tf
 // ==/UserScript==
 
 (() => {
@@ -96,6 +98,114 @@ footer {
     color: black;
     display: flex;
     flex-flow: row-reverse;
+}
+`;
+
+  // src/styles/classifiedsParticlePicker.js
+  var classifiedsParticlePicker_default = `
+.bcp-modal-effects-picker {
+    position: static;
+    width: 100%;
+    margin: 0;
+}
+
+.bcp-modal-effects-picker .bcp-effects-toolbar {
+    position: static;
+    padding: 0 0 8px;
+    border-bottom: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.bcp-modal-effects-picker .bcp-effects-grid-wrapper {
+    max-height: 360px;
+    padding: 0;
+    overflow-y: auto;
+}
+
+.bcp-modal-effects-picker .bcp-effects-search .input-group-addon,
+.bcp-modal-effects-picker .bcp-effects-search .form-control {
+    height: 34px;
+}
+
+.bcp-modal-effects-picker .bcp-effects-search .input-group-addon {
+}
+
+.bcp-modal-effects-picker .bcp-effects-group-title.is-selected-group {
+    color: #b8860b;
+}
+
+.bcp-modal-effects-picker .bcp-effects-group-title.is-pinned-group {
+    color: #b8860b;
+}
+
+.bcp-modal-effects-picker .bcp-effects-kind .btn {
+    padding: 3px 8px;
+    font-size: 10px;
+}
+
+.bcp-modal-effects-picker .bcp-effects-kind .btn.active {
+    border-color: #374c5b;
+    background: #374c5b;
+    color: #fff;
+    box-shadow: none;
+}
+
+.bcp-modal-effects-picker .bcp-modal-pin {
+    margin-left: auto;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #aaa;
+    font: inherit;
+    font-size: 10px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.bcp-modal-effects-picker .bcp-modal-pin:hover {
+    color: #374c5b;
+}
+
+.bcp-modal-effects-picker .bcp-modal-pin.is-pinned {
+    color: #b8860b;
+}
+
+.bcp-modal-effects-picker .bcp-effect-option {
+    font: inherit;
+    line-height: normal;
+    text-align: left;
+    cursor: pointer;
+    appearance: none;
+}
+
+.bcp-modal-effects-picker .bcp-effect-option.is-selected {
+    border-color: #374c5b;
+    background: #e8eef2;
+    box-shadow: inset 0 0 0 1px #374c5b;
+}
+
+.bcp-modal-effect-id {
+    color: #999;
+    font-size: 9px;
+    line-height: 1;
+}
+
+.bcp-modal-effects-count {
+    color: #888;
+    font-size: 10px;
+    white-space: nowrap;
+}
+
+.bcp-modal-effects-clear {
+    padding-left: 4px;
+    padding-right: 4px;
+    color: #777;
+}
+
+.bcp-modal-effects-picker .bcp-effects-empty {
+    padding: 18px 12px;
 }
 `;
 
@@ -322,17 +432,31 @@ footer {
 }
 
 .bcp-effects-sort,
+.bcp-effects-direction,
+.bcp-effects-generations,
 .bcp-effects-mode {
     flex: 0 0 auto;
 }
 
 .bcp-effects-sort .btn,
+.bcp-effects-direction .btn,
+.bcp-effects-generations .btn,
 .bcp-effects-mode .btn {
     padding: 3px 8px;
     font-size: 10px;
 }
 
+.bcp-effects-direction .btn {
+    min-width: 54px;
+}
+
+.bcp-effects-direction .btn .fa {
+    margin-right: 3px;
+    font-size: 10px;
+}
+
 .bcp-effects-sort .btn.active,
+.bcp-effects-generations .btn.active,
 .bcp-effects-mode .btn.active {
     border-color: #374c5b;
     background: #374c5b;
@@ -369,6 +493,10 @@ footer {
 
 .bcp-effects-group-title.is-favorite {
     color: #b8860b;
+}
+
+.bcp-effects-group-title.is-generation {
+    color: #374c5b;
 }
 
 .bcp-effects-group-count {
@@ -520,6 +648,9 @@ footer {
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+}
+#panel-particle input {
+	margin-bottom: 0 !important;
 }
 
 .bcp-effects-groups[data-mode="icons"] .bcp-effect-star {
@@ -1180,6 +1311,8 @@ li.listing.full-currency:not(.compact-listing)
 
 /* the date and the seller are fully readable under the name */
 .compact-listing > .listing-body > .click-data-toggle {
+    display: flex;
+    align-items: center;
     flex: 0 0 auto;
     flex-wrap: wrap;
     justify-content: flex-start;
@@ -1192,24 +1325,30 @@ li.listing.full-currency:not(.compact-listing)
     font-size: 11px !important;
 }
 
-/* dates on the left, nickname on the right */
-.click-data-toggle,
-.listing .click-data-toggle {
+/* new time format: icon + date on the left, nickname on the right */
+.bcp-listing-time-format .click-data-toggle {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 0.5em;
 }
 
-.click-data-toggle time,
-.listing .click-data-toggle time {
+.bcp-listing-time-format .click-data-toggle time {
     font-size: 12px;
 }
 
-.click-data-toggle .data1 > .fa,
-.click-data-toggle .data2 > .fa {
+.click-data-toggle .bcp-date-icon {
+    display: none;
+}
+
+.bcp-listing-time-format .click-data-toggle .bcp-date-icon {
+    display: inline-block;
     margin-right: 0.25em;
     opacity: 0.75;
+}
+
+.bcp-listing-time-format .click-data-toggle .bcp-date-caption {
+    display: none;
 }
 
 .blocked-listing {
@@ -1637,6 +1776,35 @@ body.bcp-settings-open {
     color: #333;
     font-size: 12px;
     font-weight: 600;
+}
+
+.bcp-settings-generation-row {
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: default;
+}
+
+.bcp-settings-generation-row .bcp-settings-row-text {
+    flex: 1 1 auto;
+}
+
+.bcp-settings-row-status {
+    display: block;
+    margin-top: 2px;
+    color: #888;
+    font-size: 10px;
+    line-height: 1.35;
+}
+
+.bcp-settings-generation-actions {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 4px;
+}
+
+.bcp-settings-generation-row .btn {
+    font-size: 10px;
 }
 
 .bcp-keybinding-group {
@@ -2486,6 +2654,19 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
 .listing-buttons .bcp-overcut-button,
 .listing-buttons .bcp-undercut-button {
     position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    min-width: 22px;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-size: 12px;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 .listing-buttons .bcp-overcut-button .fa-clone,
@@ -2595,6 +2776,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   }
   function injectEffectsPickerStyles() {
     injectStyle(effectsPicker_default, "bcp-effects-picker-styles");
+  }
+  function injectClassifiedsParticlePickerStyles() {
+    injectStyle(
+      classifiedsParticlePicker_default,
+      "bcp-classifieds-particle-picker-styles"
+    );
   }
 
   // src/utils/gmStorage.js
@@ -2735,7 +2922,15 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       key: "plain_nicknames",
       label: "Plain nicknames",
       colors: enableColors,
-      apply: (listing, enabled) => listing.toggleSellerNameStyle(enabled)
+      apply: (listing, enabled) => listing.setPlainNicknames(enabled)
+    },
+    {
+      key: "listing_time_format",
+      label: "Time format",
+      settingsLabel: "New time format (date + user)",
+      colors: enableColors,
+      defaultValue: !0,
+      apply: (listing, enabled) => listing.setTimeFormat(enabled)
     },
     {
       key: "bump_to_listed",
@@ -2861,12 +3056,340 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     ) : !1;
   }
 
+  // src/features/EffectsPicker/effectGenerations.js
+  var effectGenerationOrder = [
+    "Gen 1",
+    "Community Sparkle",
+    "Gen 2",
+    "Halloween 2011",
+    "Halloween 2012",
+    "Robotic Boogaloo",
+    "Gen 3",
+    "Halloween 2013",
+    "Love & War",
+    "Halloween 2014",
+    "End of the Line",
+    "Gun Mettle",
+    "Invasion",
+    "Halloween 2015",
+    "Halloween 2016",
+    "Halloween 2018",
+    "Halloween 2019",
+    "Smissmas 2019",
+    "Summer 2020",
+    "Halloween 2020",
+    "Smissmas 2020",
+    "Summer 2021",
+    "Halloween 2021",
+    "Smissmas 2021",
+    "Summer 2022",
+    "Halloween 2022",
+    "Smissmas 2022",
+    "Summer 2023",
+    "Halloween 2023",
+    "Smissmas 2023",
+    "Summer 2024",
+    "Halloween 2024",
+    "Smissmas 2024",
+    "Summer 2025",
+    "Halloween 2025",
+    "Smissmas 2025",
+    "Summer 2026",
+    "Halloween 2026",
+    "Smissmas 2026"
+  ], effectGenerationRanges = [
+    ["Gen 1", [
+      [6, 19]
+    ]],
+    ["Community Sparkle", [
+      [4, 4]
+    ]],
+    ["Gen 2", [
+      [29, 36]
+    ]],
+    ["Halloween 2011", [
+      [37, 40]
+    ]],
+    ["Halloween 2012", [
+      [43, 47]
+    ]],
+    ["Robotic Boogaloo", [
+      [63, 72]
+    ]],
+    ["Gen 3", [
+      [56, 62]
+    ]],
+    ["Halloween 2013", [
+      [73, 80]
+    ]],
+    ["Love & War", [
+      [3001, 3001],
+      [3003, 3010]
+    ]],
+    ["Halloween 2014", [
+      [81, 86],
+      [3011, 3012]
+    ]],
+    ["End of the Line", [
+      [87, 90]
+    ]],
+    ["Gun Mettle", [
+      [701, 704]
+    ]],
+    ["Invasion", [
+      [91, 99]
+    ]],
+    ["Halloween 2015", [
+      [100, 106]
+    ]],
+    ["Halloween 2016", [
+      [107, 110],
+      [3013, 3016]
+    ]],
+    ["Halloween 2018", [
+      [111, 121],
+      [3017, 3022]
+    ]],
+    ["Halloween 2019", [
+      [122, 133],
+      [3023, 3030]
+    ]],
+    ["Smissmas 2019", [
+      [134, 139],
+      [141, 145],
+      [3031, 3036]
+    ]],
+    ["Summer 2020", [
+      [147, 155]
+    ]],
+    ["Halloween 2020", [
+      [156, 163],
+      [3037, 3039],
+      [3041, 3048]
+    ]],
+    ["Smissmas 2020", [
+      [164, 175],
+      [3049, 3053],
+      [3055, 3056]
+    ]],
+    ["Summer 2021", [
+      [177, 183],
+      [185, 188]
+    ]],
+    ["Halloween 2021", [
+      [189, 193],
+      [195, 204],
+      [3059, 3061],
+      [3063, 3072]
+    ]],
+    ["Smissmas 2021", [
+      [205, 207],
+      [209, 216],
+      [218, 221],
+      [223, 223],
+      [3073, 3075],
+      [3077, 3079],
+      [3081, 3081],
+      [3083, 3085],
+      [3087, 3087]
+    ]],
+    ["Summer 2022", [
+      [224, 224],
+      [226, 226],
+      [228, 239],
+      [241, 245],
+      [247, 256]
+    ]],
+    ["Halloween 2022", [
+      [257, 261],
+      [263, 267],
+      [269, 270],
+      [3088, 3088],
+      [3090, 3095],
+      [3097, 3098],
+      [3100, 3100],
+      [3102, 3104]
+    ]],
+    ["Smissmas 2022", [
+      [271, 274],
+      [276, 278],
+      [3105, 3108],
+      [3110, 3113]
+    ]],
+    ["Summer 2023", [
+      [279, 279],
+      [281, 281],
+      [283, 292],
+      [3114, 3115],
+      [3117, 3121],
+      [3123, 3123]
+    ]],
+    ["Halloween 2023", [
+      [293, 295],
+      [297, 297],
+      [299, 301],
+      [303, 308],
+      [3124, 3130]
+    ]],
+    ["Smissmas 2023", [
+      [309, 309],
+      [311, 312],
+      [314, 315],
+      [317, 318],
+      [320, 322],
+      [324, 325],
+      [3131, 3132],
+      [3134, 3139],
+      [3141, 3143]
+    ]],
+    ["Summer 2024", [
+      [327, 327],
+      [329, 331],
+      [333, 337],
+      [339, 342],
+      [344, 346],
+      [348, 349],
+      [3145, 3145],
+      [3147, 3149],
+      [3151, 3151],
+      [3153, 3154],
+      [3156, 3157],
+      [3159, 3160],
+      [3162, 3165],
+      [3167, 3168],
+      [3170, 3171],
+      [3173, 3173]
+    ]],
+    ["Halloween 2024", [
+      [350, 360],
+      [362, 362],
+      [3174, 3174],
+      [3176, 3184]
+    ]],
+    ["Smissmas 2024", [
+      [364, 365],
+      [367, 372],
+      [3185, 3186],
+      [3188, 3190],
+      [3192, 3193]
+    ]],
+    ["Summer 2025", [
+      [373, 374],
+      [376, 377],
+      [379, 381],
+      [3194, 3194],
+      [3196, 3196],
+      [3198, 3202]
+    ]],
+    ["Halloween 2025", [
+      [382, 382],
+      [384, 385],
+      [387, 387],
+      [389, 390],
+      [392, 392],
+      [3203, 3206],
+      [3208, 3211]
+    ]],
+    ["Smissmas 2025", [
+      [393, 397],
+      [399, 399],
+      [401, 405],
+      [3213, 3213],
+      [3215, 3219],
+      [3221, 3223]
+    ]],
+    ["Summer 2026", [
+      [407, 410],
+      [412, 413],
+      [415, 415],
+      [3224, 3225],
+      [3227, 3228]
+    ]],
+    ["Halloween 2026", [
+      [416, 416],
+      [418, 421],
+      [423, 428],
+      [3230, 3230],
+      [3232, 3236],
+      [3238, 3239],
+      [3241, 3242]
+    ]],
+    ["Smissmas 2026", [
+      [429, 429],
+      [431, 433],
+      [435, 435],
+      [437, 437],
+      [439, 439],
+      [3243, 3246],
+      [3248, 3250],
+      [3252, 3253]
+    ]]
+  ];
+
   // src/features/EffectsPicker/const.js
-  var effectsPickerKey = "bcp_effects_picker";
-  var effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSeparateKey = "bcp_effects_picker_separate";
-  var effectsPickerFavoritesKey = "bcp_effects_picker_favorites", effectsPickerModeKey = "bcp_effects_picker_mode", normalizeEffectsPickerMode = (mode) => ["cards", "icons", "list"].includes(mode) ? mode : "cards", effectsPickerShowValuesKey = "bcp_effects_picker_show_values";
-  var effectsPickerValuesCacheKey = "bcp_effects_picker_values_cache";
-  var effectNameForQuality = (name, quality) => {
+  var effectsPickerKey = "bcp_effects_picker", effectsPickerDefault = !0, classifiedsParticlePickerKey = "bcp_classifieds_particle_picker", classifiedsParticlePickerDefault = !0, normalizeClassifiedsParticlePicker = (value) => value == null ? classifiedsParticlePickerDefault : !!value, effectsPickerSortKey = "bcp_effects_picker_sort", effectsPickerSortDirectionKey = "bcp_effects_picker_sort_direction", effectsPickerGenerationsKey = "bcp_effects_picker_generations", effectsPickerGenerationsDefault = !1, effectsPickerGenerationsCacheKey = "bcp_effects_generations_cache", effectsPickerGenerationsCacheVersion = 1, effectsPickerSortIds = ["alphabet", "value", "release"], effectsPickerSortDirections = ["asc", "desc"], effectsPickerSortDirectionDefaults = {
+    alphabet: "asc",
+    value: "desc",
+    release: "desc"
+  }, normalizeEffectsPickerSort = (sort) => effectsPickerSortIds.includes(sort) ? sort : "alphabet", normalizeEffectsPickerSortDirection = (direction, sort = "alphabet") => effectsPickerSortDirections.includes(direction) ? direction : effectsPickerSortDirectionDefaults[sort] ?? "asc", normalizeEffectsPickerSortDirections = (directions) => {
+    let source = directions && typeof directions == "object" ? directions : {};
+    return Object.fromEntries(
+      effectsPickerSortIds.map((sort) => [
+        sort,
+        normalizeEffectsPickerSortDirection(source[sort], sort)
+      ])
+    );
+  }, compareEffectOptions = (a, b, sort = "alphabet", direction) => {
+    let normalizedSort = normalizeEffectsPickerSort(sort), multiplier = normalizeEffectsPickerSortDirection(
+      direction,
+      normalizedSort
+    ) === "desc" ? -1 : 1, result = 0;
+    return normalizedSort === "value" ? result = (Number(a?.value) || 0) - (Number(b?.value) || 0) : normalizedSort === "release" && (result = (Number(a?.effectId) || 0) - (Number(b?.effectId) || 0)), result === 0 && (result = `${a?.name ?? ""}`.localeCompare(
+      `${b?.name ?? ""}`,
+      void 0,
+      { sensitivity: "base" }
+    )), result * multiplier;
+  }, buildEffectGenerationMap = (ranges) => {
+    let map = /* @__PURE__ */ new Map();
+    return Array.isArray(ranges) && ranges.forEach(([generation, generationRanges]) => {
+      Array.isArray(generationRanges) && generationRanges.forEach(([from, to]) => {
+        for (let id = from; id <= to; id += 1)
+          map.set(id, generation);
+      });
+    }), map;
+  }, normalizeEffectGenerations = (value) => {
+    if (!value || value.version !== effectsPickerGenerationsCacheVersion || !Array.isArray(value.order) || !Array.isArray(value.ranges))
+      return null;
+    let order = value.order.filter(
+      (name) => typeof name == "string" && name.trim()
+    ), names = new Set(order), ranges = [];
+    for (let entry of value.ranges) {
+      if (!Array.isArray(entry) || entry.length !== 2) return null;
+      let [name, generationRanges] = entry;
+      if (!names.has(name) || !Array.isArray(generationRanges))
+        return null;
+      let normalizedRanges = [];
+      for (let range of generationRanges) {
+        if (!Array.isArray(range) || range.length !== 2) return null;
+        let [from, to] = range;
+        if (!Number.isInteger(from) || !Number.isInteger(to) || from <= 0 || to < from)
+          return null;
+        normalizedRanges.push([from, to]);
+      }
+      ranges.push([name, normalizedRanges]);
+    }
+    return !order.length || !ranges.length ? null : {
+      version: value.version,
+      timestamp: Number(value.timestamp) || 0,
+      order,
+      ranges
+    };
+  }, effectGenerationById = buildEffectGenerationMap(
+    effectGenerationRanges
+  ), effectGenerationForId = (effectId) => {
+    let id = Number(effectId);
+    return Number.isInteger(id) ? effectGenerationById.get(id) ?? "Other" : "Other";
+  }, effectsPickerSeparateKey = "bcp_effects_picker_separate", effectsPickerSeparateDefault = !0, effectsPickerFavoritesKey = "bcp_effects_picker_favorites", effectsPickerModeKey = "bcp_effects_picker_mode", normalizeEffectsPickerMode = (mode) => ["cards", "icons", "list"].includes(mode) ? mode : "cards", effectsPickerShowValuesKey = "bcp_effects_picker_show_values", effectsPickerShowValuesDefault = !1, effectsPickerValuesCacheKey = "bcp_effects_picker_values_cache", effectsPickerValuesCacheTtl = 360 * 60 * 1e3, effectNameForQuality = (name, quality) => {
     let baseName = `${name ?? ""}`.trim().replace(/^strange\s+/i, "");
     return quality === "Strange Unusual" && baseName ? `Strange ${baseName}` : baseName;
   }, qualityOrder = [
@@ -2897,6 +3420,202 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     Genuine: "#4d7455",
     "Collector's": "#aa0000"
   }, qualityColor = (quality) => qualityColors[quality] ?? "#777", qualityClass = (quality) => qualityClasses[quality] ?? "";
+
+  // src/features/EffectsPicker/effectGenerationsBuilder.js
+  var effectWikiUrl = "https://wiki.teamfortress.com/wiki/Unusual", effectsJsonUrl = "https://itempedia.tf/effects.json", screamFortressYears = {
+    V: 2013,
+    VI: 2014,
+    VII: 2015,
+    VIII: 2016,
+    X: 2018,
+    XI: 2019,
+    XII: 2020,
+    XIII: 2021,
+    XIV: 2022,
+    XV: 2023,
+    XVI: 2024,
+    XVII: 2025,
+    XVIII: 2026
+  }, decodeHtml = (value) => {
+    let text = value;
+    for (let pass = 0; pass < 2; pass += 1)
+      text = text.replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#0*39;/g, "'").replace(/&#x27;/gi, "'").replace(/&nbsp;/g, " ").replace(
+        /&#(\d+);/g,
+        (_, code) => String.fromCharCode(Number(code))
+      );
+    return text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+  }, normalizeName = (name) => name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, ""), friendlyGroupName = (group) => {
+    if (group === "Series 1") return "Gen 1";
+    if (group === "Series 2") return "Gen 2";
+    if (group === "Series 3") return "Gen 3";
+    let summer = group.match(/^Summer (\d{4})(?: Pack| Update)?$/);
+    if (summer) return `Summer ${summer[1]}`;
+    if (group === "Very Scary Halloween Special") return "Halloween 2011";
+    if (group === "Spectral Halloween Special") return "Halloween 2012";
+    let scream = group.match(/^Scream Fortress ([IVX]+)$/);
+    if (scream) {
+      let year = screamFortressYears[scream[1]];
+      return year ? `Halloween ${year}` : group;
+    }
+    return group === "Love & War Update" ? "Love & War" : group === "End of the Line Update" ? "End of the Line" : group === "Gun Mettle Update" ? "Gun Mettle" : group === "Invasion Community Update" ? "Invasion" : group;
+  }, parseWikiGroups = (html) => {
+    let groups = [];
+    for (let [, table] of html.matchAll(
+      /<table[^>]*>([\s\S]*?)<\/table>/gi
+    )) {
+      let headerMatch = table.match(
+        /<th[^>]*class="header"[^>]*>([\s\S]*?)<\/th>/i
+      );
+      if (!headerMatch) continue;
+      let header = decodeHtml(headerMatch[1]);
+      if (!/unusual effects$/i.test(header) || /unused|removed/i.test(header)) continue;
+      let group = header.replace(/\s+unusual effects$/i, ""), names = [
+        ...new Set(
+          [...table.matchAll(/alt="Unusual ([^"]+)\.png"/gi)].map(
+            (match) => decodeHtml(match[1]).replace(/\s+(?:BLU|RED)$/i, "").trim()
+          )
+        )
+      ];
+      names.length && groups.push({ group, names });
+    }
+    return groups;
+  }, toRanges = (ids) => {
+    let ranges = [];
+    for (let id of [...ids].sort((a, b) => a - b)) {
+      let last = ranges.at(-1);
+      last && id === last[1] + 1 ? last[1] = id : ranges.push([id, id]);
+    }
+    return ranges;
+  }, fixedTimeline = {
+    "Gen 1": "2010-09-30",
+    "Community Sparkle": "2010-09-30",
+    "Gen 2": "2011-08-18",
+    "Robotic Boogaloo": "2013-05-17",
+    "Gen 3": "2013-06-19",
+    "Love & War": "2014-06-18",
+    "End of the Line": "2014-12-17",
+    "Gun Mettle": "2015-07-02",
+    Invasion: "2015-10-06"
+  }, timelineKeyForGroup = (name) => {
+    let year = name.match(/(\d{4})$/)?.[1];
+    return year && name.startsWith("Summer ") ? `${year}-07-01` : year && name.startsWith("Halloween ") ? `${year}-10-15` : year && name.startsWith("Smissmas ") ? `${year}-12-15` : fixedTimeline[name] ?? "9999-12-31";
+  }, sortByTimeline = (order) => order.map((name, index) => ({
+    name,
+    index,
+    key: timelineKeyForGroup(name)
+  })).sort(
+    (a, b) => a.key.localeCompare(b.key) || a.index - b.index
+  ).map(({ name }) => name), buildEffectGenerations = ({ wikiHtml, effects }) => {
+    if (typeof wikiHtml != "string" || !wikiHtml)
+      throw new Error("The wiki response is empty.");
+    if (!Array.isArray(effects) || !effects.length)
+      throw new Error("The effect ID response is empty.");
+    let wikiGroups = parseWikiGroups(wikiHtml);
+    if (!wikiGroups.length)
+      throw new Error("No Unusual effect tables found on the wiki page.");
+    let exact = /* @__PURE__ */ new Map(), normalized = /* @__PURE__ */ new Map();
+    for (let effect of effects) {
+      if (!Number.isInteger(effect.defindex) || !effect.name) continue;
+      let exactKey = effect.name.toLowerCase();
+      exact.has(exactKey) || exact.set(exactKey, effect);
+      let normalizedKey = normalizeName(effect.name), previous = normalized.get(normalizedKey);
+      previous && previous.defindex !== effect.defindex ? console.warn(
+        `Name collision: ${previous.name} (${previous.defindex}) and ${effect.name} (${effect.defindex})`
+      ) : previous || normalized.set(normalizedKey, effect);
+    }
+    let findEffect = (name) => {
+      let lookupName = name.startsWith("Community Sparkle") ? "Community Sparkle" : name;
+      return exact.get(lookupName.toLowerCase()) ?? normalized.get(normalizeName(lookupName));
+    }, idsByGeneration = /* @__PURE__ */ new Map(), order = [], idOwners = /* @__PURE__ */ new Map(), missing = [], duplicates = [];
+    for (let { group, names } of wikiGroups) {
+      let generation = friendlyGroupName(group);
+      idsByGeneration.has(generation) || (idsByGeneration.set(generation, /* @__PURE__ */ new Set()), order.push(generation));
+      for (let name of names) {
+        let effect = findEffect(name);
+        if (!effect) {
+          missing.push({ group, name });
+          continue;
+        }
+        let id = effect.defindex, owner = idOwners.get(id);
+        if (owner && owner !== generation) {
+          duplicates.push({
+            id,
+            name,
+            first: owner,
+            second: generation,
+            group
+          });
+          continue;
+        }
+        idOwners.set(id, generation), idsByGeneration.get(generation).add(id);
+      }
+    }
+    let orderedGenerations = sortByTimeline(order), ranges = [], rangeCount = 0;
+    for (let generation of orderedGenerations) {
+      let generationRanges = toRanges(idsByGeneration.get(generation));
+      generationRanges.length && (rangeCount += generationRanges.length, ranges.push([generation, generationRanges]));
+    }
+    return {
+      order: orderedGenerations,
+      ranges,
+      stats: {
+        wikiGroups: wikiGroups.length,
+        groups: orderedGenerations.length,
+        effects: idOwners.size,
+        ranges: rangeCount
+      },
+      missing,
+      duplicates
+    };
+  };
+
+  // src/features/EffectsPicker/generationUpdater.js
+  var requestTimeout = 3e4, requestWithGm = (url) => new Promise((resolve, reject) => {
+    GM_xmlhttpRequest({
+      method: "GET",
+      url,
+      timeout: requestTimeout,
+      onload: (response) => {
+        if (response.status < 200 || response.status >= 300) {
+          reject(new Error(`HTTP ${response.status} from ${url}`));
+          return;
+        }
+        resolve(response.responseText ?? "");
+      },
+      onerror: () => reject(new Error(`Request failed: ${url}`)),
+      ontimeout: () => reject(new Error(`Request timed out: ${url}`))
+    });
+  }), requestText = async (url) => {
+    if (typeof GM_xmlhttpRequest == "function")
+      return requestWithGm(url);
+    let response = await fetch(url, { credentials: "omit" });
+    if (!response.ok)
+      throw new Error(`HTTP ${response.status} from ${url}`);
+    return response.text();
+  }, getEffectGenerationsCache = () => normalizeEffectGenerations(
+    gmStorage_default.get(effectsPickerGenerationsCacheKey, null)
+  ), updateEffectGenerations = async ({ onProgress } = {}) => {
+    onProgress?.("Fetching the TF2 Wiki\u2026");
+    let wikiHtml = await requestText(effectWikiUrl);
+    onProgress?.("Fetching effect IDs\u2026");
+    let effectsText = await requestText(effectsJsonUrl), effects;
+    try {
+      effects = JSON.parse(effectsText);
+    } catch {
+      throw new Error("The effect ID response is not valid JSON.");
+    }
+    onProgress?.("Building generations\u2026");
+    let result = buildEffectGenerations({ wikiHtml, effects }), cache = {
+      version: effectsPickerGenerationsCacheVersion,
+      timestamp: Date.now(),
+      order: result.order,
+      ranges: result.ranges,
+      stats: result.stats
+    };
+    return gmStorage_default.set(effectsPickerGenerationsCacheKey, cache), onProgress?.("Saving\u2026"), emitSettingsChange(effectsPickerGenerationsCacheKey, cache.timestamp), { ...result, cache };
+  }, resetEffectGenerations = () => {
+    gmStorage_default.set(effectsPickerGenerationsCacheKey, null), emitSettingsChange(effectsPickerGenerationsCacheKey, 0);
+  };
 
   // src/features/PageControl/const.js
   var sidebarSettings = [
@@ -3056,6 +3775,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         this._createNavigationSection(),
         this._createKeybindingsSection(),
         this._createListingsSection(),
+        this._createAdvancedSearchSection(),
         this._createStatsSection(),
         this._createUnusualSection(),
         this._createSiteLinksSection(),
@@ -3147,6 +3867,22 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         );
       }), $rows.parentElement;
     }
+    _createAdvancedSearchSection() {
+      let { $rows } = this._createSection(
+        "Advanced Search",
+        "Particle effect picker in the classifieds and premium search modal."
+      );
+      return $rows.append(
+        this._createToggleRow({
+          label: "Advanced Search particle picker",
+          checked: read(
+            classifiedsParticlePickerKey,
+            classifiedsParticlePickerDefault
+          ),
+          onChange: (checked) => write(classifiedsParticlePickerKey, checked)
+        })
+      ), $rows.parentElement;
+    }
     _createStatsSection() {
       let { $rows } = this._createSection(
         "Stats page",
@@ -3186,26 +3922,115 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return $rows.append(
         this._createToggleRow({
           label: "New effects picker",
-          checked: read(effectsPickerKey, !0),
+          checked: read(effectsPickerKey, effectsPickerDefault),
           onChange: (checked) => write(effectsPickerKey, checked)
         }),
         this._createToggleRow({
           label: "Separate Strange unusuals",
           checked: read(
             effectsPickerSeparateKey,
-            !0
+            effectsPickerSeparateDefault
           ),
           onChange: (checked) => write(effectsPickerSeparateKey, checked)
+        }),
+        this._createToggleRow({
+          label: "Group effects by generation",
+          checked: read(
+            effectsPickerGenerationsKey,
+            effectsPickerGenerationsDefault
+          ),
+          onChange: (checked) => write(effectsPickerGenerationsKey, checked)
         }),
         this._createToggleRow({
           label: "Show effect values",
           checked: read(
             effectsPickerShowValuesKey,
-            !1
+            effectsPickerShowValuesDefault
           ),
           onChange: (checked) => write(effectsPickerShowValuesKey, checked)
-        })
+        }),
+        this._createGenerationDataRow()
       ), $rows.parentElement;
+    }
+    _createGenerationDataRow() {
+      let $row = createElement(
+        "div",
+        "bcp-settings-row bcp-settings-generation-row"
+      ), $text = createElement("span", "bcp-settings-row-text");
+      $text.append(
+        createElement(
+          "span",
+          "bcp-settings-row-label",
+          "Generation data"
+        )
+      ), this.$generationStatus = createElement(
+        "span",
+        "bcp-settings-row-status"
+      ), this.$generationStatus.setAttribute("role", "status"), this.$generationStatus.setAttribute("aria-live", "polite"), $text.append(this.$generationStatus);
+      let $actions = createElement(
+        "span",
+        "bcp-settings-generation-actions"
+      );
+      return this.$generationUpdate = createElement(
+        "button",
+        "btn btn-default btn-xs",
+        "Update"
+      ), this.$generationUpdate.type = "button", this.$generationUpdate.title = "Fetch the latest effect series data from the TF2 Wiki", this.$generationUpdate.addEventListener(
+        "click",
+        () => this._updateGenerations()
+      ), this.$generationReset = createElement(
+        "button",
+        "btn btn-default btn-xs",
+        "Reset"
+      ), this.$generationReset.type = "button", this.$generationReset.title = "Use the generation data bundled with the script", this.$generationReset.addEventListener(
+        "click",
+        () => this._resetGenerations()
+      ), $actions.append(
+        this.$generationUpdate,
+        this.$generationReset
+      ), $row.append($text, $actions), this._renderGenerationStatus(), $row;
+    }
+    _renderGenerationStatus(message = "") {
+      if (!this.$generationStatus) return;
+      if (message) {
+        this.$generationStatus.textContent = message;
+        return;
+      }
+      let cached = getEffectGenerationsCache();
+      this.$generationStatus.textContent = cached ? `Updated ${new Date(cached.timestamp).toLocaleString()}` : "Built-in data";
+    }
+    _setGenerationBusy(busy) {
+      this.$generationUpdate && (this.$generationUpdate.disabled = busy), this.$generationReset && (this.$generationReset.disabled = busy);
+    }
+    async _updateGenerations() {
+      if (!(!this.$generationUpdate || this.$generationUpdate.disabled)) {
+        this._setGenerationBusy(!0), this._renderGenerationStatus("Updating\u2026");
+        try {
+          let result = await updateEffectGenerations({
+            onProgress: (message) => this._renderGenerationStatus(message)
+          }), warning = result.missing.length ? ` \xB7 ${result.missing.length} wiki effects unmapped` : "", updated = new Date(
+            result.cache.timestamp
+          ).toLocaleString();
+          this._renderGenerationStatus(
+            `Updated ${result.stats.groups} groups \xB7 ${result.stats.effects} effects \xB7 ${updated}${warning}`
+          ), result.missing.length && console.warn(
+            "Unmapped wiki effects:",
+            result.missing
+          ), result.duplicates.length && console.warn(
+            "Duplicate effect IDs:",
+            result.duplicates
+          );
+        } catch (error) {
+          console.error("Generation update failed:", error), this._renderGenerationStatus(
+            `Update failed: ${error.message}`
+          );
+        } finally {
+          this._setGenerationBusy(!1);
+        }
+      }
+    }
+    _resetGenerations() {
+      resetEffectGenerations(), this._renderGenerationStatus("Built-in data");
     }
     _createSiteLinksSection() {
       let { $rows } = this._createSection(
@@ -4083,6 +4908,13 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     toggleListedTime(enabled) {
       this.$e.classList.toggle("listed-time", enabled);
     }
+    /**
+     * The new date format: icon + date on the left, seller on the right.
+     * Captions and icons stay in the DOM; CSS switches between the two layouts.
+     */
+    setTimeFormat(enabled) {
+      this.$e.classList.toggle("bcp-listing-time-format", enabled);
+    }
     toggleVisibility(enabled) {
       this.meta.hiddenClass && this.$e.classList.toggle(this.meta.hiddenClass, enabled);
     }
@@ -4107,11 +4939,12 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       this.$e.classList.toggle(fullCurrencyListingClass, enabled);
     }
     /**
-     * Removes/restores the `awesomeN` class that gives the seller nickname its custom look.
+     * Plain nicknames: removes the `awesomeN`/`xmas`/`premium` class that gives
+     * the seller nickname its custom look. Restores it when the toggle is off.
      */
-    toggleSellerNameStyle(enabled) {
+    setPlainNicknames(enabled) {
       let $userLink = this.$e.querySelector(".user-handle .user-link");
-      $userLink && (this.sellerNameStyleClass ??= this._findSellerNameStyleClass(), this.sellerNameStyleClass && $userLink.classList.toggle(this.sellerNameStyleClass, enabled));
+      $userLink && (this.sellerNameStyleClass ??= this._findSellerNameStyleClass(), this.sellerNameStyleClass && $userLink.classList.toggle(this.sellerNameStyleClass, !enabled));
     }
     /**
      * Re-reads the listing price after a quick edit and rebuilds both price views.
@@ -4234,9 +5067,10 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return ageGroup ? listingAgeClasses[ageGroup] : null;
     }
     /**
-     * Moves "Bumped"/"Listed" into the date titles and replaces them with icons,
-     * so the date itself gets the space of the label. The "by" separator goes away
-     * too - the dates and the nickname are placed on the opposite sides of the row.
+     * Moves "Bumped"/"Listed" into the date titles and wraps them in spans,
+     * so CSS can hide the captions and show icons for the new time format.
+     * The "by" separator is wrapped too - the dates and the nickname are placed
+     * on the opposite sides of the row while the new format is enabled.
      */
     _rewriteDateCaptions() {
       let $dateContainer = this.$e.querySelector(".click-data-toggle");
@@ -4245,21 +5079,25 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           $dateContainer.querySelector(`.${className}`),
           meta
         );
-      }), this._removeCaptionText($dateContainer, "by"));
+      }), this._wrapCaptionText($dateContainer, "by"));
     }
     _rewriteDateCaption($container, { label, icon }) {
       let $time = $container?.querySelector("time[datetime]");
       if (!$time) return;
       let $icon = document.createElement("i");
-      $icon.className = icon, $time.before($icon), $time.title = $time.title ? `${label}: ${$time.title}` : label, this._removeCaptionText($container, label);
+      $icon.className = `${icon} bcp-date-icon`, $icon.setAttribute("aria-hidden", "true"), $time.before($icon), $time.title = $time.title ? `${label}: ${$time.title}` : label, this._wrapCaptionText($container, label);
     }
     /**
      * Captions are plain text nodes next to the dates ("Bumped ", "Listed ", " by ").
+     * Wrapping instead of removing keeps the original format one class away.
      */
-    _removeCaptionText($container, caption) {
+    _wrapCaptionText($container, caption) {
       [...$container.childNodes].filter(
         ($node) => $node.nodeType === Node.TEXT_NODE && $node.textContent.includes(caption)
-      ).forEach(($node) => $node.remove());
+      ).forEach(($node) => {
+        let $span = document.createElement("span");
+        $span.className = "bcp-date-caption", $span.textContent = $node.textContent, $node.replaceWith($span);
+      });
     }
     /**
      * The online/offline dot next to the seller nickname says nothing on a listing - it goes away.
@@ -4738,13 +5576,13 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   var hiddenDefaultClass = "bcp-effects-default-hidden", createElement3 = (tag, className = "", text = "") => {
     let $element = document.createElement(tag);
     return className && ($element.className = className), text && ($element.textContent = text), $element;
-  }, isEnabled = () => !!gmStorage_default.get(effectsPickerKey, !0), pathParts = (href) => new URL(href, window.location.origin).pathname.split("/").filter(Boolean), effectIdFromHref = (href) => {
+  }, isEnabled = () => !!gmStorage_default.get(effectsPickerKey, effectsPickerDefault), pathParts = (href) => new URL(href, window.location.origin).pathname.split("/").filter(Boolean), effectIdFromHref = (href) => {
     let parts = pathParts(href);
     return parts.length >= 6 && /^\d+$/.test(parts[5]) ? parts[5] : "";
   }, qualityRank = (quality) => {
     let index = qualityOrder.indexOf(quality);
     return index === -1 ? qualityOrder.length : index;
-  }, requestWithGm = (url) => new Promise((resolve, reject) => {
+  }, requestWithGm2 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -4760,9 +5598,9 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ontimeout: () => reject(new Error("Request timed out"))
     });
   }), requestPageText = async (url) => {
-    let pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
+    let pageWindow2 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
     try {
-      let response2 = await pageWindow.fetch(url, {
+      let response2 = await pageWindow2.fetch(url, {
         credentials: "same-origin"
       });
       if (response2.ok) return response2.text();
@@ -4770,7 +5608,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     if (typeof GM_xmlhttpRequest == "function")
       try {
-        return await requestWithGm(url);
+        return await requestWithGm2(url);
       } catch {
       }
     let response = await fetch(url, { credentials: "include" });
@@ -4778,10 +5616,16 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     return response.text();
   }, EffectsPicker = class {
     constructor() {
-      this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.context = null, this.options = [], this.qualityOptions = [], this.search = "", this.sort = "alphabet", this.mode = this._getSavedMode(), this.currentQuality = "", this.currentEffectId = effectIdFromHref(window.location.href), this.currentEffectName = "", this.itemName = "", this.itemIcon = "", this.favorites = new Set(this._readFavorites()), this._handleKeydown = (event) => this._onKeydown(event), this._handleSettings = (event) => {
+      this.$picker = null, this.$grid = null, this.$menu = null, this.$empty = null, this.context = null, this.options = [], this.qualityOptions = [], this.search = "", this.sort = "alphabet", this.sortDirections = normalizeEffectsPickerSortDirections(), this.generations = this._getSavedGenerations(), this.generationOrder = effectGenerationOrder, this.generationById = buildEffectGenerationMap(
+        effectGenerationRanges
+      ), this.generationUpdatedAt = 0, this._loadGenerationData(), this.mode = this._getSavedMode(), this.currentQuality = "", this.currentEffectId = effectIdFromHref(window.location.href), this.currentEffectName = "", this.itemName = "", this.itemIcon = "", this.favorites = new Set(this._readFavorites()), this._handleKeydown = (event) => this._onKeydown(event), this._handleSettings = (event) => {
         let key = event.detail?.key;
-        if (key === effectsPickerSeparateKey || key === effectsPickerShowValuesKey) {
-          this.$picker && this._renderGrid();
+        if (key === effectsPickerGenerationsCacheKey) {
+          this._loadGenerationData(), this._renderGenerationButton(), this.$picker && this._renderGrid();
+          return;
+        }
+        if (key === effectsPickerSeparateKey || key === effectsPickerShowValuesKey || key === effectsPickerGenerationsKey) {
+          key === effectsPickerGenerationsKey && (this.generations = this._getSavedGenerations(), this._renderGenerationButton()), this.$picker && this._renderGrid();
           return;
         }
         key === effectsPickerKey && this._apply();
@@ -4796,7 +5640,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     _mount() {
       if (this.$picker) return;
       let context = this._detectContext();
-      context && (this.context = context, this.favorites = new Set(this._readFavorites()), this.options = this._buildOptions(context), this.options.length && (this.search = "", this.sort = this._getSavedSort(), this.mode = this._getSavedMode(), this.$picker = this._renderPicker(), this.$controls = createElement3("div", "bcp-effects-controls"), this.$controls.append(
+      context && (this.context = context, this.favorites = new Set(this._readFavorites()), this.options = this._buildOptions(context), this.options.length && (this.search = "", this.sort = this._getSavedSort(), this.sortDirections = this._getSavedSortDirections(), this.generations = this._getSavedGenerations(), this._loadGenerationData(), this.mode = this._getSavedMode(), this.$picker = this._renderPicker(), this.$controls = createElement3("div", "bcp-effects-controls"), this.$controls.append(
         this.$picker,
         this._renderQualityPicker()
       ), context.$insert.before(this.$controls), this._renderQualityOptions(), context.$hidden.forEach(
@@ -4903,7 +5747,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
      */
     _loadEffectValues() {
       let cached = gmStorage_default.get(effectsPickerValuesCacheKey, null);
-      if (cached && typeof cached == "object" && cached.values && typeof cached.values == "object" && (this._applyEffectValues(cached.values), Date.now() - (cached.timestamp ?? 0) < 216e5))
+      if (cached && typeof cached == "object" && cached.values && typeof cached.values == "object" && (this._applyEffectValues(cached.values), Date.now() - (cached.timestamp ?? 0) < effectsPickerValuesCacheTtl))
         return;
       let url = new URL("/effects", window.location.origin).href;
       requestPageText(url).then((html) => {
@@ -4988,7 +5832,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ), this.$trigger.addEventListener("click", () => this._setOpen(this.$menu?.hidden)), this.$menu = createElement3("div", "bcp-effects-menu"), this.$menu.hidden = !0, this.$menu.setAttribute("role", "dialog"), this.$menu.setAttribute("aria-label", "Effect picker"), this.$menu.append(
         this._renderToolbar(),
         this._renderGridContainer()
-      ), $picker.append(this.$trigger, this.$menu), this._updateTriggerMeta(), this._renderModeButtons(), this._renderGrid(), $picker;
+      ), $picker.append(this.$trigger, this.$menu), this._updateTriggerMeta(), this._renderSortButtons(), this._renderDirectionButton(), this._renderGenerationButton(), this._renderModeButtons(), this._renderGrid(), $picker;
     }
     _renderToolbar() {
       let $toolbar = createElement3("div", "bcp-effects-toolbar"), $search = createElement3(
@@ -5008,11 +5852,20 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         "btn-group btn-group-sm bcp-effects-sort"
       );
       $sort.setAttribute("role", "group"), $sort.setAttribute("aria-label", "Sort effects"), this.$sortButtons = /* @__PURE__ */ new Map(), [
-        { id: "alphabet", label: "A\u2013Z", title: "Sort by effect name" },
+        {
+          id: "alphabet",
+          label: "Name",
+          title: "Sort by effect name"
+        },
         {
           id: "value",
-          label: "Effect avg",
+          label: "Avg value",
           title: "Sort by average effect value (not item price)"
+        },
+        {
+          id: "release",
+          label: "Release",
+          title: "Sort by effect release order (effect ID). Exact release dates are not published."
         }
       ].forEach(({ id, label, title }) => {
         let $button = createElement3(
@@ -5021,9 +5874,32 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           label
         );
         $button.type = "button", $button.title = title, $button.dataset.sort = id, $button.addEventListener("click", () => {
-          this.sort = id, gmStorage_default.set(effectsPickerSortKey, id), this._renderSortButtons(), this._renderGrid();
+          this.sort = id, gmStorage_default.set(effectsPickerSortKey, id), this._renderSortButtons(), this._renderDirectionButton(), this._renderGenerationButton(), this._renderGrid();
         }), this.$sortButtons.set(id, $button), $sort.append($button);
       });
+      let $direction = createElement3(
+        "div",
+        "btn-group btn-group-sm bcp-effects-direction"
+      );
+      $direction.setAttribute("role", "group"), $direction.setAttribute("aria-label", "Sort direction"), this.$directionButton = createElement3(
+        "button",
+        "btn btn-default"
+      ), this.$directionButton.type = "button", this.$directionButton.addEventListener(
+        "click",
+        () => this._toggleSortDirection()
+      ), $direction.append(this.$directionButton);
+      let $generations = createElement3(
+        "div",
+        "btn-group btn-group-sm bcp-effects-generations"
+      );
+      $generations.setAttribute("role", "group"), $generations.setAttribute("aria-label", "Effect grouping"), this.$generationButton = createElement3(
+        "button",
+        "btn btn-default",
+        "Generations"
+      ), this.$generationButton.type = "button", this.$generationButton.addEventListener(
+        "click",
+        () => this._toggleGenerations()
+      ), $generations.append(this.$generationButton);
       let $mode = createElement3(
         "div",
         "btn-group btn-group-sm bcp-effects-mode"
@@ -5037,7 +5913,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         $button.type = "button", $button.title = `${label} layout`, $button.setAttribute("aria-label", `${label} effect layout`), $button.dataset.mode = id, $button.addEventListener("click", () => {
           this.mode = id, gmStorage_default.set(effectsPickerModeKey, id), this._renderModeButtons(), this._renderGrid();
         }), this.$modeButtons.set(id, $button), $mode.append($button);
-      }), $toolbar.append($search, $sort, $mode), $toolbar;
+      }), $toolbar.append($search, $sort, $direction, $generations, $mode), $toolbar;
     }
     _renderQualityPicker() {
       let $wrapper = createElement3("div", "bcp-quality-picker"), $group = createElement3("div", "input-group input-group-sm"), $addon = createElement3("span", "input-group-addon");
@@ -5059,9 +5935,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     _renderGrid() {
       if (!this.$grid) return;
       this.$grid.dataset.mode = this.mode, this.$grid.parentElement.dataset.mode = this.mode;
-      let visible = this.options.filter(
-        (option) => !this.search || option.name.toLowerCase().includes(this.search)
-      ).sort((a, b) => this._compareOptions(a, b));
+      let visible = this.options.filter((option) => !this.search || option.name.toLowerCase().includes(this.search) ? !0 : this.generations && this._generationForId(option.effectId).toLowerCase().includes(this.search)).sort((a, b) => this._compareOptions(a, b));
       this.$grid.replaceChildren(...this._renderGroups(visible)), this.$empty.hidden = visible.length > 0, this._updateTriggerMeta(visible.length);
     }
     _renderGroups(visible) {
@@ -5076,9 +5950,32 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           "Favourites",
           "is-favorite"
         )
-      ), !!!gmStorage_default.get(
+      ), this.generations) {
+        let generationOrder = this.sort === "release" && this._getSortDirection() === "desc" ? [...this.generationOrder].reverse() : this.generationOrder, buckets = new Map(
+          generationOrder.map((generation) => [
+            generation,
+            []
+          ])
+        ), other = [];
+        for (let option of others) {
+          let generation = this._generationForId(option.effectId);
+          buckets.has(generation) ? buckets.get(generation).push(option) : other.push(option);
+        }
+        for (let [generation, options] of buckets)
+          options.length && groups.push(
+            this._renderGroup(
+              options,
+              generation,
+              "is-generation"
+            )
+          );
+        return other.length && groups.push(
+          this._renderGroup(other, "Other", "is-generation")
+        ), groups;
+      }
+      if (!!!gmStorage_default.get(
         effectsPickerSeparateKey,
-        !0
+        effectsPickerSeparateDefault
       ))
         return others.length && groups.push(
           favorites.length ? this._renderGroup(others) : this._renderGridSection(others)
@@ -5109,17 +6006,68 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       return $grid.setAttribute("role", "list"), $grid.append(...options.map((option) => this._renderOption(option))), $grid;
     }
     _compareOptions(a, b) {
-      return this.sort === "value" && b.value !== a.value ? b.value - a.value : a.name.localeCompare(b.name, void 0, {
-        sensitivity: "base"
-      });
+      return compareEffectOptions(
+        a,
+        b,
+        this.sort,
+        this._getSortDirection()
+      );
     }
     _getSavedSort() {
-      return gmStorage_default.get(effectsPickerSortKey, "alphabet") === "value" ? "value" : "alphabet";
+      return normalizeEffectsPickerSort(
+        gmStorage_default.get(effectsPickerSortKey, "alphabet")
+      );
+    }
+    _getSavedSortDirections() {
+      return normalizeEffectsPickerSortDirections(
+        gmStorage_default.get(effectsPickerSortDirectionKey, {})
+      );
+    }
+    _getSavedGenerations() {
+      return !!gmStorage_default.get(
+        effectsPickerGenerationsKey,
+        effectsPickerGenerationsDefault
+      );
+    }
+    _loadGenerationData() {
+      let source = normalizeEffectGenerations(
+        gmStorage_default.get(effectsPickerGenerationsCacheKey, null)
+      ) ?? {
+        order: effectGenerationOrder,
+        ranges: effectGenerationRanges,
+        timestamp: 0
+      };
+      this.generationOrder = source.order, this.generationById = buildEffectGenerationMap(source.ranges), this.generationUpdatedAt = source.timestamp ?? 0;
+    }
+    _generationForId(effectId) {
+      let id = Number(effectId);
+      return Number.isInteger(id) ? this.generationById.get(id) ?? "Other" : "Other";
+    }
+    _getSortDirection(sort = this.sort) {
+      return normalizeEffectsPickerSortDirection(
+        this.sortDirections?.[sort],
+        sort
+      );
+    }
+    _setSortDirection(direction) {
+      let sort = this.sort;
+      this.sortDirections = normalizeEffectsPickerSortDirections({
+        ...this.sortDirections,
+        [sort]: direction
+      }), gmStorage_default.set(effectsPickerSortDirectionKey, this.sortDirections), this._renderDirectionButton(), this._renderGrid();
+    }
+    _toggleSortDirection() {
+      this._setSortDirection(
+        this._getSortDirection() === "asc" ? "desc" : "asc"
+      );
+    }
+    _toggleGenerations() {
+      this.generations = !this.generations, gmStorage_default.set(effectsPickerGenerationsKey, this.generations), this._renderGenerationButton(), this._renderGrid();
     }
     _renderOption(option) {
       let $link = createElement3("a", "bcp-effect-option"), showValues = !!gmStorage_default.get(
         effectsPickerShowValuesKey,
-        !1
+        effectsPickerShowValuesDefault
       ), favorite = this.favorites.has(option.effectId), title = [option.name];
       showValues && option.valueText && title.push(`Effect ${option.valueText}`), title.push(
         favorite ? "Ctrl+click to remove favourite" : "Ctrl+click to favourite"
@@ -5155,6 +6103,28 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
       });
     }
+    _renderDirectionButton() {
+      if (!this.$directionButton) return;
+      let direction = this._getSortDirection(), ascending = direction === "asc", description = {
+        alphabet: ascending ? "A to Z" : "Z to A",
+        value: ascending ? "lowest value first" : "highest value first",
+        release: ascending ? "oldest release first" : "newest release first"
+      }[this.sort] ?? "", title = `Sort direction: ${ascending ? "ascending" : "descending"}${description ? ` (${description})` : ""}. Click to reverse.`;
+      this.$directionButton.replaceChildren(
+        createElement3(
+          "i",
+          `fa ${ascending ? "fa-arrow-up" : "fa-arrow-down"}`
+        ),
+        document.createTextNode(ascending ? "Asc" : "Desc")
+      ), this.$directionButton.title = title, this.$directionButton.setAttribute("aria-label", title), this.$directionButton.dataset.direction = direction;
+    }
+    _renderGenerationButton() {
+      if (!this.$generationButton) return;
+      let active = this.generations, dataLabel = this.generationUpdatedAt ? `updated ${new Date(
+        this.generationUpdatedAt
+      ).toLocaleDateString()}` : "built-in data", releaseHint = this.sort === "release" ? " Release sort orders the generations by timeline." : "";
+      this.$generationButton.classList.toggle("active", active), this.$generationButton.setAttribute("aria-pressed", String(active)), this.$generationButton.title = active ? `Grouped by generation (${dataLabel}); favourites stay on top.${releaseHint} Click to use the normal/Strange split.` : `Group effects by generation (${dataLabel}); favourites stay on top.${releaseHint}`;
+    }
     _renderModeButtons() {
       this.$modeButtons?.forEach(($button, mode) => {
         let active = mode === this.mode;
@@ -5176,7 +6146,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       }
     }
     _setOpen(open) {
-      this.$menu && (this.$menu.hidden = !open, this.$trigger.classList.toggle("active", open), this.$trigger.setAttribute("aria-expanded", String(open)), open && (this._renderSortButtons(), this.$search?.focus()));
+      this.$menu && (this.$menu.hidden = !open, this.$trigger.classList.toggle("active", open), this.$trigger.setAttribute("aria-expanded", String(open)), open && (this._renderSortButtons(), this._renderDirectionButton(), this._renderGenerationButton(), this.$search?.focus()));
     }
     _onKeydown(event) {
       event.key !== "Escape" || this.$menu?.hidden || (event.preventDefault(), this._setOpen(!1), this.$trigger?.focus());
@@ -5685,7 +6655,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   };
 
   // src/utils/requestText.js
-  var requestWithGm2 = (url) => new Promise((resolve, reject) => {
+  var requestWithGm3 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -5701,10 +6671,10 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ontimeout: () => reject(new Error("Request timed out"))
     });
   });
-  async function requestText(url) {
-    let pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
+  async function requestText2(url) {
+    let pageWindow2 = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window;
     try {
-      let response2 = await pageWindow.fetch(url, {
+      let response2 = await pageWindow2.fetch(url, {
         credentials: "same-origin"
       });
       if (response2.ok) return response2.text();
@@ -5712,7 +6682,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
     if (typeof GM_xmlhttpRequest == "function")
       try {
-        return await requestWithGm2(url);
+        return await requestWithGm3(url);
       } catch {
       }
     let response = await fetch(url, { credentials: "include" });
@@ -5778,7 +6748,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     let url = new URL(
       `/search?text=${encodeURIComponent("convert 1 key")}`,
       window.location.origin
-    ).href, responseText = await requestText(url), payload;
+    ).href, responseText = await requestText2(url), payload;
     try {
       payload = JSON.parse(responseText);
     } catch {
@@ -6022,7 +6992,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
   };
 
   // src/features/StnListings/requestText.js
-  var requestWithGm3 = (url) => new Promise((resolve, reject) => {
+  var requestWithGm4 = (url) => new Promise((resolve, reject) => {
     GM_xmlhttpRequest({
       method: "GET",
       url,
@@ -6038,8 +7008,8 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       ontimeout: () => reject(new Error("Request timed out"))
     });
   });
-  async function requestText2(url) {
-    if (typeof GM_xmlhttpRequest == "function") return requestWithGm3(url);
+  async function requestText3(url) {
+    if (typeof GM_xmlhttpRequest == "function") return requestWithGm4(url);
     let response = await fetch(url);
     if (!response.ok) throw new Error(`Request failed with ${response.status}`);
     return response.text();
@@ -6232,7 +7202,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       if (!$itemTemplate) return;
       let url = buildStnItemUrl(itemData), page;
       try {
-        let html = await requestText2(url);
+        let html = await requestText3(url);
         page = new DOMParser().parseFromString(html, "text/html");
       } catch (error) {
         console.warn("STN.tf listings are unavailable:", error.message);
@@ -7048,7 +8018,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
         {
           kind: "effects-picker",
           label: "New effects picker",
-          active: !!gmStorage_default.get(effectsPickerKey, !0),
+          active: !!gmStorage_default.get(effectsPickerKey, effectsPickerDefault),
           icons: { on: "fa-check", off: "fa-square-o" }
         },
         {
@@ -7056,7 +8026,7 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
           label: "Separate Strange unusuals",
           active: !!gmStorage_default.get(
             effectsPickerSeparateKey,
-            !0
+            effectsPickerSeparateDefault
           ),
           icons: { on: "fa-check", off: "fa-square-o" }
         },
@@ -7096,14 +8066,14 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
       if (item.kind === "effects-picker") {
         let enabled = gmStorage_default.toggle(
           effectsPickerKey,
-          !0
+          effectsPickerDefault
         );
         return emitSettingsChange(effectsPickerKey, enabled), enabled;
       }
       if (item.kind === "effects-separate") {
         let enabled = gmStorage_default.toggle(
           effectsPickerSeparateKey,
-          !0
+          effectsPickerSeparateDefault
         );
         return emitSettingsChange(effectsPickerSeparateKey, enabled), enabled;
       }
@@ -7328,6 +8298,527 @@ body.bcp-hide-instance-counter .bcp-instance-counter {
     }
   };
 
+  // src/features/ClassifiedsParticlePicker/urlSelection.js
+  var particleIdsFromSearch = (search) => {
+    let params = new URLSearchParams(search ?? "");
+    if (!(params.has("particle") || params.has("particle[]"))) return null;
+    let ids = [];
+    return [...params.getAll("particle"), ...params.getAll("particle[]")].flatMap((value) => value.split(",")).map((value) => value.trim()).filter((value) => value && value !== "-1").forEach((id) => {
+      ids.includes(id) || ids.push(id);
+    }), ids;
+  }, particleIdsFromValue = (value) => {
+    if (value == null) return null;
+    let values = Array.isArray(value) ? value : String(value).split(","), ids = [];
+    return values.map((entry) => String(entry).trim()).filter((entry) => entry && entry !== "-1").forEach((id) => {
+      ids.includes(id) || ids.push(id);
+    }), ids;
+  };
+
+  // src/features/ClassifiedsParticlePicker/index.js
+  var pageWindow = typeof unsafeWindow < "u" ? unsafeWindow : window.wrappedJSObject ?? window, createChangeEvent = () => {
+    let EventCtor = typeof pageWindow.Event == "function" ? pageWindow.Event : Event;
+    return new EventCtor("change", { bubbles: !0 });
+  }, isEnabled2 = () => normalizeClassifiedsParticlePicker(
+    gmStorage_default.get(
+      classifiedsParticlePickerKey,
+      classifiedsParticlePickerDefault
+    )
+  ), generationsKey = "bcp_classifieds_particle_generations", generationsDefault = !0, sortKey = "bcp_classifieds_particle_sort", sortDirectionKey = "bcp_classifieds_particle_sort_direction", sortIds = ["alphabet", "release"], sortDefaults = {
+    alphabet: "asc",
+    release: "desc"
+  }, kindKey = "bcp_classifieds_particle_kind", kindIds = ["hats", "both", "taunts"], kindDefault = "both", pinnedKey = "bcp_classifieds_particle_pinned_generations", weaponEffectIds = /* @__PURE__ */ new Set(["701", "702", "703", "704"]), targetPathPattern = /^\/(?:classifieds|premium)(?:\/|$)/, panelId2 = "panel-particle", listSelector = '.btn-list[data-key="particle"]', pickerClass = "bcp-modal-effects-picker", createElement6 = (tag, className = "", text = "") => {
+    let $element = document.createElement(tag);
+    return className && ($element.className = className), text && ($element.textContent = text), $element;
+  }, normalizeSort = (sort) => sortIds.includes(sort) ? sort : "alphabet", normalizeDirections = (directions) => {
+    let source = directions && typeof directions == "object" ? directions : {};
+    return Object.fromEntries(
+      sortIds.map((sort) => [
+        sort,
+        ["asc", "desc"].includes(source[sort]) ? source[sort] : sortDefaults[sort]
+      ])
+    );
+  }, normalizeKind = (kind) => kindIds.includes(kind) ? kind : kindDefault, normalizePinned = (value) => {
+    if (!Array.isArray(value)) return [];
+    let pinned = [];
+    return value.forEach((generation) => {
+      typeof generation != "string" || !effectGenerationOrder.includes(generation) || pinned.includes(generation) || pinned.push(generation);
+    }), pinned;
+  }, effectKind = (id) => {
+    let value = String(id);
+    return weaponEffectIds.has(value) ? "weapon" : value.length >= 4 ? "taunts" : "hats";
+  }, compareEntries = (a, b, sort, direction) => {
+    let multiplier = direction === "desc" ? -1 : 1, result = 0;
+    return sort === "release" && (result = (Number(a.id) || 0) - (Number(b.id) || 0)), result === 0 && (result = a.name.localeCompare(b.name, void 0, {
+      sensitivity: "base"
+    }) || a.index - b.index), result * multiplier;
+  }, debounce = (callback, delay) => {
+    let timer = 0;
+    return (...args) => {
+      clearTimeout(timer), timer = setTimeout(() => callback(...args), delay);
+    };
+  }, ClassifiedsParticlePicker = class {
+    constructor() {
+      this.$picker = null, this.unknownParticleIds = /* @__PURE__ */ new Set(), this._observer = null, this._scheduled = !1, this._pickerState = { search: "", scrollTop: 0 }, this._modalScrollTop = 0, this._selectionDirty = !1, this._selectedIds = [], this._confirming = !1, this._allowConfirm = !1, this._confirmHooked = !1, this._currentModal = null, this._initialCheckedIds = [], this._initialSelectionCaptured = !1;
+    }
+    init() {
+      targetPathPattern.test(pageWindow.location.pathname) && (injectEffectsPickerStyles(), injectClassifiedsParticlePickerStyles(), window.addEventListener(settingsChangedEvent, (event) => {
+        let { key, value } = event.detail ?? {};
+        key === classifiedsParticlePickerKey && this._apply(!!value);
+      }), document.addEventListener("shown.bs.modal", (event) => {
+        event.target?.querySelector?.("#panel-particle") && this._enhance(!0);
+      }), this._confirmHooked || (this._confirmHooked = !0, document.addEventListener(
+        "click",
+        (event) => this._handleConfirmClick(event),
+        !0
+      )), this._observer = new MutationObserver(() => this._scheduleEnhance()), this._observer.observe(document.body, {
+        childList: !0,
+        subtree: !0
+      }), this._apply());
+    }
+    _apply(enabled = isEnabled2()) {
+      enabled ? this._enhance(!0) : this._disable();
+    }
+    _disable() {
+      let $panel = document.getElementById(panelId2);
+      if (!$panel) {
+        this.$picker = null;
+        return;
+      }
+      $panel.querySelector(`.${pickerClass}`)?.remove(), this.$picker = null;
+      let $list = $panel.querySelector(listSelector);
+      $list && ($list.style.display = "");
+      let $search = $panel.querySelector("#particle-search");
+      $search && ($search.style.display = "");
+    }
+    _scheduleEnhance() {
+      this._scheduled || (this._scheduled = !0, setTimeout(() => {
+        this._scheduled = !1, this._enhance();
+      }, 50));
+    }
+    _enhance(force = !1) {
+      if (!isEnabled2()) {
+        this._disable();
+        return;
+      }
+      let $panel = document.getElementById(panelId2);
+      if (!$panel) return;
+      let $modal = $panel.closest(".modal");
+      $modal && $modal !== this._currentModal && (this._currentModal = $modal, this._pickerState = { search: "", scrollTop: 0 }, this._modalScrollTop = 0, this._selectionDirty = !1, this._initialCheckedIds = [], this._initialSelectionCaptured = !1);
+      let $list = $panel.querySelector(listSelector);
+      if (!$list) return;
+      let $existing = $panel.querySelector(`.${pickerClass}`);
+      if ($existing && $list.style.display === "none" && !force)
+        return;
+      let $body = $panel.querySelector(".panel-body");
+      if (!$body) return;
+      let entries = this._getEntries($panel);
+      if (!entries.length) return;
+      this._applySelection(entries), $existing?.remove();
+      let $search = $panel.querySelector("#particle-search");
+      $search && ($search.style.display = "none"), $list.style.display = "none", this.$picker = this._buildPicker(entries, $list), $body.append(this.$picker);
+      let $modalBody = $panel.closest(".modal-body");
+      $modalBody && this._modalScrollTop && ($modalBody.scrollTop = this._modalScrollTop);
+    }
+    _getEntries($panel) {
+      let $list = $panel.querySelector(listSelector);
+      if (!$list) return [];
+      let entries = [], nameCounts = /* @__PURE__ */ new Map();
+      return [...$list.querySelectorAll("label")].forEach(($label, index) => {
+        let $input = $label.querySelector(
+          'input.filter-multi[data-key="particle"]'
+        );
+        if (!$input) return;
+        let id = $input.value.trim(), name = $label.textContent.replace(/\s+/g, " ").trim();
+        !id || !name || (nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1), entries.push({
+          id,
+          name,
+          $input,
+          $label,
+          index,
+          duplicate: !1,
+          selected: $input.checked
+        }));
+      }), entries.forEach((entry) => {
+        entry.duplicate = (nameCounts.get(entry.name) ?? 0) > 1;
+      }), this._initialSelectionCaptured || (this._initialSelectionCaptured = !0, this._initialCheckedIds = entries.filter((entry) => entry.$input.checked).map((entry) => entry.id)), entries;
+    }
+    _applySelection(entries) {
+      let modelValue = pageWindow.itemFilterModal?.model?.attributes?.particle, modelIds = particleIdsFromValue(modelValue), urlIds = particleIdsFromSearch(pageWindow.location.search), ids = this._selectionDirty ? modelIds : urlIds ?? modelIds;
+      if (!ids) {
+        this.unknownParticleIds = /* @__PURE__ */ new Set(), entries.forEach((entry) => {
+          entry.selected = !1, entry.$input.checked = !1, entry.$label.classList.remove("active");
+        }), this._syncModel(entries);
+        return;
+      }
+      let wanted = new Set(ids), known = new Set(entries.map((entry) => entry.id));
+      this.unknownParticleIds = new Set(
+        ids.filter((id) => !known.has(id))
+      ), entries.forEach((entry) => {
+        let selected = wanted.has(entry.id);
+        entry.selected = selected, entry.$input.checked = selected, entry.$label.classList.toggle("active", selected);
+      }), this._syncModel(entries);
+    }
+    _syncModel(entries) {
+      let selected = entries.filter((entry) => entry.selected).map((entry) => entry.id);
+      this.unknownParticleIds.forEach((id) => {
+        selected.includes(id) || selected.push(id);
+      }), this._selectedIds = [...selected];
+      let model = pageWindow.itemFilterModal?.model;
+      model && (typeof model.set == "function" ? model.set("particle", selected, { silent: !0 }) : model.attributes && (model.attributes.particle = selected));
+    }
+    _handleConfirmClick(event) {
+      event.target?.closest?.("#confirm-item-filter-modal") && (this._allowConfirm || !this.$picker || !document.contains(this.$picker) || (event.preventDefault(), event.stopImmediatePropagation(), !this._confirming && (this._setConfirmBusy(!0), console.debug("[BCP] particle confirm intercepted", [
+        ...this._selectedIds
+      ]), this._confirmWithSelection())));
+    }
+    _setConfirmBusy(busy) {
+      let $confirm = document.querySelector(
+        "#confirm-item-filter-modal"
+      );
+      if ($confirm) {
+        if (busy) {
+          $confirm.dataset.bcpOriginalText || ($confirm.dataset.bcpOriginalText = $confirm.textContent || "Confirm"), $confirm.textContent = "Applying\u2026", $confirm.classList.add("disabled");
+          return;
+        }
+        $confirm.dataset.bcpOriginalText && ($confirm.textContent = $confirm.dataset.bcpOriginalText, delete $confirm.dataset.bcpOriginalText), $confirm.classList.remove("disabled");
+      }
+    }
+    async _confirmWithSelection() {
+      if (!this._confirming) {
+        this._confirming = !0;
+        try {
+          try {
+            await this._syncDefaultInputs();
+          } catch (error) {
+            console.error(
+              "[BCP] particle confirm sync failed",
+              error
+            );
+          }
+          try {
+            let model = pageWindow.itemFilterModal?.model;
+            model && typeof model.set == "function" && model.set("particle", [...this._selectedIds], {
+              silent: !0
+            });
+          } catch (error) {
+            console.error(
+              "[BCP] particle model fallback failed",
+              error
+            );
+          }
+          let $confirm = document.querySelector(
+            "#confirm-item-filter-modal"
+          );
+          if (!$confirm) return;
+          console.debug("[BCP] particle confirm submit", [
+            ...this._selectedIds
+          ]), this._allowConfirm = !0, $confirm.click(), this._allowConfirm = !1;
+        } finally {
+          this._confirming = !1, this._setConfirmBusy(!1);
+        }
+      }
+    }
+    async _syncDefaultInputs() {
+      let desired = [...this._selectedIds ?? []], desiredSet = new Set(desired), model = pageWindow.itemFilterModal?.model, current = particleIdsFromValue(model?.attributes?.particle) ?? [], $inputs = [
+        ...document.querySelectorAll(
+          'input.filter-multi[data-key="particle"]'
+        )
+      ];
+      if (!$inputs.length) return;
+      let sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      if ($inputs[0].type === "radio") {
+        let id = desired[desired.length - 1];
+        if (!id) {
+          let $reset = document.querySelector(
+            '.btn-list[data-key="particle"] .btn-reset[data-key="particle"]'
+          );
+          $reset && ($reset.click(), await sleep(0));
+          return;
+        }
+        let input = document.querySelector(
+          `input.filter-multi[data-key="particle"][value="${id}"]`
+        );
+        if (!input) return;
+        input.checked = !0, input.dispatchEvent(createChangeEvent()), await sleep(0);
+        return;
+      }
+      let checked = $inputs.filter((input) => input.checked).map((input) => input.value), ids = /* @__PURE__ */ new Set([
+        ...desired,
+        ...current,
+        ...checked,
+        ...this._initialCheckedIds
+      ]);
+      for (let id of ids) {
+        let input = document.querySelector(
+          `input.filter-multi[data-key="particle"][value="${id}"]`
+        );
+        input && (input.checked = desiredSet.has(id), input.dispatchEvent(createChangeEvent()), await sleep(0));
+      }
+    }
+    _buildPicker(entries, $list) {
+      let mode = normalizeEffectsPickerMode(
+        gmStorage_default.get(effectsPickerModeKey, "cards")
+      ), generations = !!gmStorage_default.get(generationsKey, generationsDefault), sort = normalizeSort(gmStorage_default.get(sortKey, "alphabet")), directions = normalizeDirections(
+        gmStorage_default.get(sortDirectionKey, {})
+      ), kind = normalizeKind(gmStorage_default.get(kindKey, kindDefault)), pinnedGenerations = normalizePinned(
+        gmStorage_default.get(pinnedKey, [])
+      ), search = this._pickerState.search, visibleCount = entries.length, optionButtons = /* @__PURE__ */ new Map(), $picker = createElement6(
+        "div",
+        `bcp-effects-picker ${pickerClass}`
+      );
+      $picker.innerHTML = `
+            <div class="bcp-effects-toolbar">
+                <div class="input-group input-group-sm bcp-effects-search">
+                    <span class="input-group-addon"><i class="fa fa-search"></i></span>
+                    <input type="search" class="form-control" placeholder="Search particles or generation..." aria-label="Search particles or generations">
+                </div>
+                <div class="btn-group btn-group-sm bcp-effects-kind" role="group" aria-label="Particle type">
+                    <button type="button" class="btn btn-default" data-kind="hats">Hats</button>
+                    <button type="button" class="btn btn-default" data-kind="both">Both</button>
+                    <button type="button" class="btn btn-default" data-kind="taunts">Taunts</button>
+                </div>
+                <div class="btn-group btn-group-sm bcp-effects-sort" role="group" aria-label="Sort particles">
+                    <button type="button" class="btn btn-default" data-sort="alphabet">Name</button>
+                    <button type="button" class="btn btn-default" data-sort="release">Release</button>
+                </div>
+                <div class="btn-group btn-group-sm bcp-effects-direction" role="group" aria-label="Sort direction">
+                    <button type="button" class="btn btn-default"></button>
+                </div>
+                <div class="btn-group btn-group-sm bcp-effects-generations" role="group" aria-label="Particle grouping">
+                    <button type="button" class="btn btn-default" data-role="generations" title="Group particles by generation">Generations</button>
+                </div>
+                <div class="btn-group btn-group-sm bcp-effects-mode" role="group" aria-label="Particle layout">
+                    <button type="button" class="btn btn-default" data-mode="cards">Cards</button>
+                    <button type="button" class="btn btn-default" data-mode="icons">Icons</button>
+                    <button type="button" class="btn btn-default" data-mode="list">List</button>
+                </div>
+                <button type="button" class="btn btn-link btn-xs bcp-modal-effects-clear">Clear</button>
+                <span class="bcp-modal-effects-count" role="status" aria-live="polite"></span>
+            </div>
+            <div class="bcp-effects-grid-wrapper bcp-modal-effects-grid-wrapper">
+                <div class="bcp-effects-groups" data-mode="cards" role="list"></div>
+                <div class="bcp-effects-empty" hidden>No particles match your search.</div>
+            </div>
+        `;
+      let $search = $picker.querySelector(".bcp-effects-search input");
+      $search.value = search;
+      let $kindButtons = new Map(
+        [...$picker.querySelectorAll(".bcp-effects-kind button")].map(
+          ($button) => [$button.dataset.kind, $button]
+        )
+      ), $sortButtons = new Map(
+        [...$picker.querySelectorAll(".bcp-effects-sort button")].map(
+          ($button) => [$button.dataset.sort, $button]
+        )
+      ), $directionButton = $picker.querySelector(
+        ".bcp-effects-direction button"
+      ), $generationButton = $picker.querySelector(
+        '[data-role="generations"]'
+      ), $modeButtons = new Map(
+        [...$picker.querySelectorAll(".bcp-effects-mode button")].map(
+          ($button) => [$button.dataset.mode, $button]
+        )
+      ), $clear = $picker.querySelector(".bcp-modal-effects-clear"), $count = $picker.querySelector(".bcp-modal-effects-count"), $wrapper = $picker.querySelector(
+        ".bcp-effects-grid-wrapper"
+      ), $groups = $picker.querySelector(".bcp-effects-groups"), $empty = $picker.querySelector(".bcp-effects-empty");
+      $wrapper.addEventListener(
+        "scroll",
+        () => {
+          this._pickerState.scrollTop = $wrapper.scrollTop;
+        },
+        { passive: !0 }
+      );
+      let currentDirection = () => directions[sort] ?? sortDefaults[sort], updateToolbar = () => {
+        $kindButtons.forEach(($button, id) => {
+          let active = id === kind;
+          $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
+        }), $sortButtons.forEach(($button, id) => {
+          let active = id === sort;
+          $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
+        }), $modeButtons.forEach(($button, id) => {
+          let active = id === mode;
+          $button.classList.toggle("active", active), $button.setAttribute("aria-pressed", String(active));
+        }), $generationButton.classList.toggle("active", generations), $generationButton.setAttribute(
+          "aria-pressed",
+          String(generations)
+        );
+        let direction = currentDirection(), ascending = direction === "asc", title = `Sort direction: ${ascending ? "ascending" : "descending"} (${{
+          alphabet: ascending ? "A to Z" : "Z to A",
+          release: ascending ? "oldest release first" : "newest release first"
+        }[sort]}). Click to reverse.`;
+        $directionButton.replaceChildren(
+          createElement6(
+            "i",
+            `fa ${ascending ? "fa-arrow-up" : "fa-arrow-down"}`
+          ),
+          document.createTextNode(ascending ? "Asc" : "Desc")
+        ), $directionButton.title = title, $directionButton.setAttribute("aria-label", title), $directionButton.dataset.direction = direction;
+      }, updateCount = (count = visibleCount) => {
+        let selected = entries.filter(
+          (entry) => entry.selected
+        ).length, visibleLabel = count === entries.length ? `${entries.length} particles` : `${count} of ${entries.length}`;
+        $count.textContent = `${visibleLabel} \xB7 ${selected} selected`;
+      }, compare = (a, b) => compareEntries(a, b, sort, currentDirection()), syncModel = () => this._syncModel(entries), toggleEntry = (entry) => {
+        let nextSelected = !entry.selected;
+        entry.$input.type === "radio" && nextSelected && entries.forEach((other) => {
+          other !== entry && (other.selected = !1, other.$input.checked = !1, other.$label.classList.remove("active"));
+        }), entry.selected = nextSelected, entry.$input.checked = nextSelected, entry.$label.classList.toggle("active", nextSelected), this._selectionDirty = !0, syncModel(), render();
+      }, togglePin = (generation) => {
+        pinnedGenerations.includes(generation) ? pinnedGenerations = pinnedGenerations.filter(
+          (entry) => entry !== generation
+        ) : pinnedGenerations = [generation, ...pinnedGenerations], gmStorage_default.set(pinnedKey, pinnedGenerations), render();
+      }, createOption = (entry) => {
+        let $option = document.createElement("button");
+        $option.type = "button", $option.className = "bcp-effect-option", $option.title = `${entry.name} (${entry.id})`, $option.dataset.effectId = entry.id, $option.setAttribute(
+          "aria-pressed",
+          String(entry.selected)
+        ), entry.selected && $option.classList.add("is-selected");
+        let $image = createElement6("span", "bcp-effect-image");
+        $image.style.backgroundImage = `url("${effectImageUrl(
+          entry.id
+        )}")`, $image.style.backgroundSize = "contain";
+        let $body = createElement6("span", "bcp-effect-body");
+        return $body.append(
+          createElement6("span", "bcp-effect-name", entry.name)
+        ), entry.duplicate && $body.append(
+          createElement6(
+            "span",
+            "bcp-modal-effect-id",
+            `#${entry.id}`
+          )
+        ), $option.append($image, $body), $option.addEventListener("click", () => toggleEntry(entry)), optionButtons.set(entry, $option), $option;
+      }, render = () => {
+        let term = search.trim().toLowerCase(), matchesSearch = (entry) => !term || entry.name.toLowerCase().includes(term) ? !0 : generations && effectGenerationForId(entry.id).toLowerCase().includes(term), matchesKind = (entry) => {
+          let entryKind = effectKind(entry.id);
+          return entryKind === "weapon" || kind === "both" ? !0 : kind === entryKind;
+        }, selected = entries.filter(
+          (entry) => entry.selected && matchesSearch(entry)
+        ).sort(compare), rest = entries.filter(
+          (entry) => !entry.selected && matchesSearch(entry) && matchesKind(entry)
+        ), groups = [];
+        if (selected.length && groups.push({
+          generation: "Selected",
+          list: selected,
+          selectedGroup: !0
+        }), generations) {
+          let generationOrder = sort === "release" && currentDirection() === "desc" ? [...effectGenerationOrder].reverse() : effectGenerationOrder, buckets = new Map(
+            effectGenerationOrder.map((generation) => [
+              generation,
+              []
+            ])
+          ), other = [];
+          rest.forEach((entry) => {
+            let generation = effectGenerationForId(entry.id);
+            buckets.has(generation) ? buckets.get(generation).push(entry) : other.push(entry);
+          });
+          let generationGroups = /* @__PURE__ */ new Map();
+          for (let [generation, list] of buckets)
+            list.length && (list.sort(compare), generationGroups.set(generation, list));
+          pinnedGenerations.forEach((generation) => {
+            let list = generationGroups.get(generation);
+            list && (groups.push({ generation, list, pinned: !0 }), generationGroups.delete(generation));
+          });
+          for (let generation of generationOrder) {
+            let list = generationGroups.get(generation);
+            list && (groups.push({ generation, list }), generationGroups.delete(generation));
+          }
+          for (let [generation, list] of generationGroups)
+            groups.push({ generation, list });
+          other.length && (other.sort(compare), groups.push({ generation: "Other", list: other }));
+        } else {
+          let list = [...rest].sort(compare);
+          list.length && groups.push({ generation: "", list });
+        }
+        optionButtons.clear();
+        let $fragment = document.createDocumentFragment();
+        groups.forEach(
+          ({ generation, list, selectedGroup, pinned }) => {
+            let $group = createElement6(
+              "div",
+              "bcp-effects-group"
+            );
+            if (generation) {
+              let $title = createElement6(
+                "div",
+                [
+                  "bcp-effects-group-title",
+                  selectedGroup ? "is-selected-group" : "",
+                  pinned ? "is-pinned-group" : ""
+                ].filter(Boolean).join(" ")
+              );
+              if ($title.append(
+                document.createTextNode(generation),
+                createElement6(
+                  "span",
+                  "bcp-effects-group-count",
+                  String(list.length)
+                )
+              ), generation !== "Selected" && generation !== "Other") {
+                let isPinned = pinnedGenerations.includes(generation), $pin = createElement6(
+                  "button",
+                  "bcp-modal-pin"
+                );
+                $pin.type = "button", $pin.title = isPinned ? "Unpin generation" : "Pin generation", $pin.setAttribute(
+                  "aria-label",
+                  $pin.title
+                ), $pin.setAttribute(
+                  "aria-pressed",
+                  String(isPinned)
+                ), $pin.classList.toggle(
+                  "is-pinned",
+                  isPinned
+                ), $pin.append(
+                  createElement6(
+                    "i",
+                    "fa fa-thumb-tack"
+                  )
+                ), $pin.addEventListener("click", (event) => {
+                  event.preventDefault(), event.stopPropagation(), togglePin(generation);
+                }), $title.append($pin);
+              }
+              $group.append($title);
+            }
+            let $grid = createElement6(
+              "div",
+              "bcp-effects-grid"
+            );
+            list.forEach(
+              (entry) => $grid.append(createOption(entry))
+            ), $group.append($grid), $fragment.append($group);
+          }
+        ), $groups.replaceChildren($fragment), $groups.dataset.mode = mode, $wrapper.dataset.mode = mode, $empty.hidden = selected.length + rest.length > 0, visibleCount = selected.length + rest.length, updateToolbar(), updateCount(), this._pickerState.scrollTop > 0 && ($wrapper.scrollTop = this._pickerState.scrollTop);
+      };
+      return $search.addEventListener(
+        "input",
+        debounce(() => {
+          search = $search.value, this._pickerState.search = search, render();
+        }, 120)
+      ), $picker.querySelector(".bcp-effects-kind").addEventListener("click", (event) => {
+        let $button = event.target.closest("button[data-kind]");
+        $button && (kind = normalizeKind($button.dataset.kind), gmStorage_default.set(kindKey, kind), render());
+      }), $picker.querySelector(".bcp-effects-sort").addEventListener("click", (event) => {
+        let $button = event.target.closest("button[data-sort]");
+        $button && (sort = normalizeSort($button.dataset.sort), gmStorage_default.set(sortKey, sort), render());
+      }), $directionButton.addEventListener("click", () => {
+        directions = normalizeDirections({
+          ...directions,
+          [sort]: currentDirection() === "asc" ? "desc" : "asc"
+        }), gmStorage_default.set(sortDirectionKey, directions), render();
+      }), $picker.querySelector(".bcp-effects-mode").addEventListener("click", (event) => {
+        let $button = event.target.closest("button[data-mode]");
+        $button && (mode = $button.dataset.mode, gmStorage_default.set(effectsPickerModeKey, mode), render());
+      }), $generationButton.addEventListener("click", () => {
+        generations = !generations, gmStorage_default.set(generationsKey, generations), render();
+      }), $clear.addEventListener("click", () => {
+        let $originalSearch = document.getElementById("particle-search");
+        $originalSearch && ($originalSearch.value = ""), this.unknownParticleIds = /* @__PURE__ */ new Set(), this._pickerState.search = "", this._selectionDirty = !0, entries.forEach((entry) => {
+          entry.selected = !1, entry.$input.checked = !1, entry.$label.classList.remove("active");
+        }), syncModel(), render();
+      }), render(), $picker;
+    }
+  };
+
   // src/index.js
   new Router();
+  new ClassifiedsParticlePicker().init();
 })();
